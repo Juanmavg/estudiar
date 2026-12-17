@@ -31,8 +31,8 @@ header{padding:1.4rem 1.1rem .8rem;display:flex;justify-content:space-between;al
 h1{font-size:1.9rem;line-height:1.05;font-weight:800;letter-spacing:-.02em}
 .count{text-align:right;font-size:.78rem;color:var(--muted)}.count b{display:block;font-size:1.5rem;color:var(--accent);line-height:1.1}
 .banner{display:none;margin:0 1.1rem 1rem;padding:.7rem 1rem;border-radius:12px;font-size:.85rem;background:rgba(224,80,80,.12);border:1px solid rgba(224,80,80,.3);color:var(--bad)}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.2rem;padding:.4rem .6rem .7rem}
-nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:.82rem;padding:.6rem .2rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.15rem;padding:.4rem .4rem .7rem}
+nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:.74rem;line-height:1.15;padding:.45rem .1rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
 nav a.on{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section{padding:0 1.1rem;display:none}section.on{display:block}
@@ -121,6 +121,16 @@ p.t{font-size:.9rem;color:var(--soft);margin-bottom:.6rem}
 .leyrow{display:flex;gap:.8rem;align-items:center;justify-content:space-between;cursor:pointer;padding:.75rem 0;border-bottom:1px solid var(--border)}.leyrow:last-child{border-bottom:0}
 .leyrow .n{font-weight:600;font-size:.92rem}.leyrow.off{cursor:default;opacity:.6}
 .linkart{border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-size:inherit}
+.lector#explic{z-index:45}.lector#lector{z-index:70}.quiz.top{z-index:60}
+.leido{border:1px solid var(--border);background:var(--bg);color:var(--soft);border-radius:8px;font-size:.78rem;font-weight:600;padding:.2rem .55rem;cursor:pointer;margin:.1rem 0 .4rem;min-height:32px}
+.leido.on{background:color-mix(in srgb,var(--ok) 16%,transparent);border-color:var(--ok);color:var(--ok)}
+.hoyrow{margin-top:.8rem}.hoyrow .top{display:flex;justify-content:space-between;gap:.5rem;font-size:.88rem;margin-bottom:.3rem}.hoyrow .top b{white-space:nowrap}
+.racha{float:right;font-size:.85rem;font-weight:700;color:var(--warn);text-transform:none;letter-spacing:0}
+.inp{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.6rem .8rem;font-size:16px;min-height:44px}
+.ctx{font-size:.78rem;color:var(--muted);margin:.8rem 0 .5rem;line-height:1.35}
+.pend{color:var(--muted);font-style:italic;font-size:.9rem;border:1px dashed var(--border);border-radius:12px;padding:1rem;text-align:center}
+.expl p{margin-bottom:.55rem;font-size:.95rem}.expl .ej{border-left:3px solid var(--accent);padding-left:.7rem;color:var(--soft)}
+.ok-badge{font-size:.75rem;font-weight:700;color:var(--ok)}
 code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem;word-break:break-all}
 </style>
 </head>
@@ -156,13 +166,15 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
 <nav>
   <a href="#inicio" data-s="inicio" class="on">Inicio</a>
   <a href="#practicar" data-s="practicar">Practicar</a>
-  <a href="#ley" data-s="ley">Ley</a>
+  <a href="#temario" data-s="temario">Temario Completo</a>
+  <a href="#explicado" data-s="explicado">Temario explicado</a>
   <a href="#progreso" data-s="progreso">Progreso</a>
   <a href="#ajustes" data-s="ajustes">Ajustes</a>
 </nav>
 
 <!-- INICIO -->
 <section id="s-inicio" class="on">
+  <div class="card" id="hHoy"></div>
   <div class="card">
     <div class="lbl">Tu nivel estimado</div>
     <div class="big" id="hNota">–<small>/ 40</small></div>
@@ -206,17 +218,26 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
 </section>
 
 <!-- LEY -->
-<section id="s-ley">
+<section id="s-temario">
   <div class="card">
-    <div class="lbl">Texto oficial de la ley</div>
-    <p class="t">El texto oficial de cada tema, recortado a lo que entra. Toca un tema para leerlo.</p>
+    <div class="lbl">Temario completo</div>
+    <p class="t">El texto oficial de cada tema, recortado a lo que entra. Toca un tema para leerlo y marca cada artículo con «Leído ✓».</p>
     <div id="leyLista"></div>
   </div>
   <div class="card">
     <div class="lbl">Sin conexión</div>
     <p class="t">Lo que abres se guarda para leerlo sin internet. Si quieres, descárgalo todo de una vez.</p>
-    <div class="tools"><button id="leyBajar">Guardar todas las leyes</button></div>
+    <div class="tools"><button id="leyBajar">Guardar todo el temario</button></div>
     <div class="hint" id="leyBajarTxt"></div>
+  </div>
+</section>
+
+<!-- TEMARIO EXPLICADO -->
+<section id="s-explicado">
+  <div class="card">
+    <div class="lbl">Temario explicado</div>
+    <p class="t">Artículo a artículo: arriba el texto literal y debajo la explicación. Pasa con las flechas o deslizando; al pulsar «Siguiente» el artículo queda marcado como leído.</p>
+    <div id="expLista"></div>
   </div>
 </section>
 
@@ -231,6 +252,13 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
   <div class="card">
     <div class="f"><label>Apariencia</label><div class="seg" id="aTema"><button data-v="auto">Auto</button><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></div>
     <label class="check"><input type="checkbox" id="aBarajar"> Barajar el orden de las respuestas (en el examen real no se barajan)</label>
+  </div>
+  <div class="card">
+    <div class="lbl">Plan de estudio</div>
+    <div class="f"><label for="aFin">Terminar la 1ª vuelta del temario el</label><input type="date" id="aFin" class="inp"></div>
+    <div class="f"><label>Preguntas al día</label><div class="seg" id="aPreg"><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
+    <div class="f"><label>Orden de lectura</label><div class="seg" id="aOrden" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="peso">Lo que más cae primero</button><button data-v="num">Por número de tema</button></div></div>
+    <p class="hint">El mínimo de lectura se reparte por cantidad de texto entre los días que quedan, y se recalcula cada día con lo que te falte.</p>
   </div>
   <div class="card">
     <div class="lbl">Tus datos</div>
@@ -257,6 +285,7 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
 <!-- TEST -->
 <div class="quiz" id="quiz"><div class="qwrap" id="qwrap"></div></div>
 <div class="lector" id="lector"><div class="lwrap" id="lwrap"></div></div>
+<div class="lector" id="explic"><div class="lwrap" id="ewrap"></div></div>
 
 <script type="module">
 // ── Configuración ──
@@ -280,7 +309,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let Q=[],QI={},peso={},artFreq={};
 let S=JSON.parse(localStorage.getItem('estudiar')||'null')||{r:{},hist:[],aj:{}};
-S.r??={};S.hist??=[];S.aj??={};
+const norm=x=>{x.r??={};x.hist??=[];x.aj??={};x.leido??={};x.dq??={};x.dok??={};return x};norm(S);
 let db=null,fs=null,auth=null,AU=null,uid=null,saveTimer=null,unsubs=[];
 
 function save(){
@@ -349,8 +378,11 @@ function render(){
   document.querySelectorAll('.row[data-t]').forEach(r=>r.onclick=()=>{pTemas=new Set([+r.dataset.t]);show('practicar')});
   // historial
   $('gHist').innerHTML=S.hist.length?S.hist.slice().reverse().slice(0,30).map(h=>`<div class="item"><div><b>${esc(h.tipo)}</b><div class="sub">${new Date(h.f).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · ${h.n} preguntas · ${Math.round(h.seg/60)} min</div></div><div style="text-align:right"><b>${h.ac}/${h.n}</b>${h.tipo==='Simulacro'?`<div class="sub" style="color:${h.nota>=20?'var(--ok)':'var(--bad)'}">${h.nota.toFixed(2)} / 40</div>`:''}</div></div>`).join(''):'<div class="empty">Todavía no has hecho ningún test.</div>';
-  renderPracticar();renderLeyes();
+  renderPracticar();renderLeyes();renderHoy();renderExpLista();
   $('aBarajar').checked=!!S.aj.barajar;
+  $('aFin').value=S.aj.fin||PLAN_FIN;
+  document.querySelectorAll('#aPreg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.aj.pregDia||10)));
+  document.querySelectorAll('#aOrden button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.aj.orden||'peso')));
   const conR=Q.filter(usable).length;
   $('aBanco').textContent=Q.length?`${Q.length} preguntas, ${conR} con respuesta (${Q.filter(q=>q.of).length} oficiales). ${META.indice?META.indice.temas.length+' temas con texto oficial.':'Falta el archivo de contenido.'}`:'Sin preguntas.';
   $('aBancoNota').textContent=META.nota||'';
@@ -390,13 +422,14 @@ function startQuiz(qs,cfg){
   if(!qs.length)return alert('No hay preguntas con esos filtros.');
   T={...cfg,qs:qs.map(q=>({q,ord:S.aj.barajar?shuffle([0,1,2,3]):[0,1,2,3],a:null})),i:0,ini:Date.now(),fin:false};
   if(cfg.tiempo)T.tiempo=cfg.tiempo*qs.length/100;
-  $('quiz').classList.add('open');document.body.style.overflow='hidden';
+  $('quiz').classList.add('open');$('quiz').classList.toggle('top',!!cfg.encima);document.body.style.overflow='hidden';
   clearInterval(tick);if(T.tiempo)tick=setInterval(()=>{const r=restante();const el=document.querySelector('.timer');if(el){el.textContent=fmt(r);el.classList.toggle('low',r<300)}if(r<=0)terminar()},1000);
   drawQ();
 }
 const restante=()=>Math.max(0,Math.round(T.tiempo-(Date.now()-T.ini)/1000));
 const fmt=s=>`${Math.floor(s/3600)?Math.floor(s/3600)+':':''}${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-function cerrar(){clearInterval(tick);$('quiz').classList.remove('open');document.body.style.overflow='';T=null;render()}
+function cerrar(){clearInterval(tick);$('quiz').classList.remove('open','top');bodyLock();T=null;render();if(EX&&$('explic').classList.contains('open'))drawEx()}
+function bodyLock(){document.body.style.overflow=document.querySelector('.quiz.open,.lector.open')?'hidden':''}
 function drawQ(){
   const it=T.qs[T.i],q=it.q,n=T.qs.length,est=T.modo==='estudio';
   const resp=T.qs.filter(x=>x.a!==null).length;
@@ -429,7 +462,7 @@ function drawQ(){
   if($('qSalir'))$('qSalir').onclick=resultado;
   if($('qLeer'))$('qLeer').onclick=()=>abrirLey(LEY_TEMA[q.ley],String(q.art).split('.')[0]);
 }
-function registrar(q,ok){const s=S.r[q.id]||[0,0,0,1];ok?s[0]++:s[1]++;s[2]=Date.now();s[3]=ok?1:0;S.r[q.id]=s}
+function registrar(q,ok){const d=hoyStr();S.dq[d]=(S.dq[d]||0)+1;const s=S.r[q.id]||[0,0,0,1];ok?s[0]++:s[1]++;s[2]=Date.now();s[3]=ok?1:0;S.r[q.id]=s}
 function terminar(silencioso){
   if(T.fin)return;clearInterval(tick);T.fin=true;
   if(T.modo==='examen')T.qs.forEach(x=>{if(x.a!==null)registrar(x.q,x.a===x.q.r)});
@@ -465,9 +498,10 @@ async function renderLeyes(){
   if(!$('leyLista'))return;
   const idx=await cargarIndiceLeyes();const m={};idx.temas.forEach(x=>m[x.t]=x);
   $('leyLista').innerHTML=Object.keys(TEMAS).map(t=>{const x=m[t];
-    return x?`<div class="leyrow" data-t="${t}"><div><div class="n">${t}. ${esc(TEMAS[t])}</div><div class="sub">${x.normas.map(n=>esc(n.nombre+': '+n.alcance)).join(' · ')}</div></div><span>›</span></div>`
+    const lt=leidoTema(t);
+    return x?`<div class="leyrow" data-t="${t}"><div><div class="n">${t}. ${esc(TEMAS[t])}</div><div class="sub">${x.normas.map(n=>esc(n.nombre+': '+n.alcance)).join(' · ')}</div>${lt?`<div class="sub">${lt.pct}% leído (${lt.n} de ${lt.total})</div>`:''}</div><span>›</span></div>`
       :`<div class="leyrow off"><div><div class="n">${t}. ${esc(TEMAS[t])}</div><div class="sub">Pendiente de añadir.</div></div></div>`}).join('');
-  document.querySelectorAll('.leyrow[data-t]').forEach(r=>r.onclick=()=>abrirLey(+r.dataset.t));
+  document.querySelectorAll('#leyLista .leyrow[data-t]').forEach(r=>r.onclick=()=>abrirLey(+r.dataset.t));
 }
 async function leerTema(t){
   if(LEYCACHE[t])return LEYCACHE[t];
@@ -489,17 +523,18 @@ function pintarLey(){
       if(it.h){return q?'':`<h${it.h+1}>${esc(it.x)}</h${it.h+1}>`}
       const plano=it.x+' '+it.p.map(p=>typeof p==='string'?p:'').join(' ');
       if(q&&!nfd(plano).includes(nq))return '';
-      n++;
-      return `<div class="art" id="${it.a?aid(ni,it.a):''}"><b class="at">${marca(it.x,q)}</b>${it.p.map(p=>typeof p==='string'?`<p>${marca(p,q)}</p>`:p.n?`<p class="nota">${esc(p.n)}</p>`:p.t||'').join('')}</div>`}).join('');
-    return `<div class="card" style="margin-top:1rem"><div class="lbl">${esc(no.nombre)}</div><p class="t"><b>Entra:</b> ${esc(no.alcance)}</p>${no.fuera&&no.fuera!=='—'?`<p class="t"><b>Quitado (no entra):</b> ${esc(no.fuera)}</p>`:''}<p class="t" style="margin:0">${esc(no.fuente||'')}. <a href="${esc(no.url)}" target="_blank" rel="noopener">${no.doc?'Abrir el documento (PDF)':'Ver el original'}</a></p>${no.doc?'<p class="hint">Es un documento largo con tablas: se consulta en el PDF oficial.</p>':''}</div>
+      n++;const lkey=lk(LT.t,ni+'|'+(it.a||it.x));
+      return `<div class="art" id="${it.a?aid(ni,it.a):''}"><b class="at">${marca(it.x,q)}</b>${btnLeido(lkey)}${it.p.map(p=>typeof p==='string'?`<p>${marca(p,q)}</p>`:p.n?`<p class="nota">${esc(p.n)}</p>`:p.t||'').join('')}</div>`}).join('');
+    return `<div class="card" style="margin-top:1rem"><div class="lbl">${esc(no.nombre)}</div><p class="t"><b>Entra:</b> ${esc(no.alcance)}</p>${no.fuera&&no.fuera!=='—'?`<p class="t"><b>Quitado (no entra):</b> ${esc(no.fuera)}</p>`:''}<p class="t" style="margin:0">${esc(no.fuente||'')}. <a href="${esc(no.url)}" target="_blank" rel="noopener">${no.doc?'Abrir el documento (PDF)':'Ver el original'}</a></p>${no.doc?'<p class="hint">Es un documento largo con tablas: se consulta en el PDF oficial.</p>'+btnLeido(lk(LT.t,ni+'|pdf')):''}</div>
       ${q||no.doc?'':`<details class="lidx"><summary>Índice</summary>${no.items.map(it=>it.h?`<a class="h" href="#">${esc(it.x)}</a>`:it.a?`<a href="#" data-go="${aid(ni,it.a)}">${esc(it.x)}</a>`:'').join('')}</details>`}
       <div class="ltext">${items}</div>`}).join('');
+  $('lCuerpo').onclick=clickLeido;
   $('lCuerpo').innerHTML=(q?`<p class="hint">${n} artículo${n===1?'':'s'} con «${esc(q)}».</p>`:'')+cuerpo;
   document.querySelectorAll('.lidx a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();irArt(a.dataset.go)});
 }
 function irArt(id){const el=document.getElementById(id);if(!el)return false;el.scrollIntoView({block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');return true}
 async function abrirLey(t,art){
-  let doc;try{doc=await leerTema(t)}catch{return alert('No se pudo abrir la ley de este tema. Comprueba la conexión.')}
+  let doc;try{doc=await leerTema(t)}catch{return alert('No se pudo abrir el texto de este tema. Comprueba la conexión.')}
   LT={t,doc,q:''};
   const fz=S.aj.lfz||1;
   $('lwrap').innerHTML=`<div class="lbar"><button class="x" id="lX" aria-label="Cerrar">✕</button><div class="tt">Tema ${t}. ${esc(doc.titulo)}</div><button class="fz" id="lMenos" aria-label="Letra más pequeña">A−</button><button class="fz" id="lMas" aria-label="Letra más grande">A+</button></div>
@@ -507,7 +542,7 @@ async function abrirLey(t,art){
     <div id="lCuerpo" style="--lfz:${fz}"></div>`;
   $('lector').classList.add('open');document.body.style.overflow='hidden';$('lector').scrollTo(0,0);
   pintarLey();
-  $('lX').onclick=()=>{$('lector').classList.remove('open');if(!$('quiz').classList.contains('open'))document.body.style.overflow=''};
+  $('lX').onclick=()=>{$('lector').classList.remove('open');bodyLock();render()};
   const fzs=v=>{S.aj.lfz=Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10));$('lCuerpo').style.setProperty('--lfz',S.aj.lfz);save()};
   $('lMenos').onclick=()=>fzs(-.1);$('lMas').onclick=()=>fzs(.1);
   let tb;$('lBuscar').oninput=e=>{clearTimeout(tb);tb=setTimeout(()=>{LT.q=e.target.value;pintarLey()},250)};
@@ -518,10 +553,156 @@ $('leyBajar').onclick=async()=>{const idx=await cargarIndiceLeyes();let ok=0;$('
   for(const x of idx.temas){try{await leerTema(x.t);ok++}catch{}}
   $('leyBajarTxt').textContent=`Guardadas ${ok} de ${idx.temas.length}. Ya puedes leerlas sin conexión.`};
 
+// ── Plan de estudio: mínimo diario (progreso por artículos, reparto por cantidad de texto) ──
+const PLAN_FIN='2027-02-28';              // fecha por defecto para terminar la 1ª vuelta (editable en Ajustes)
+const CH_PAG=3000;                         // caracteres que contamos como una página
+const hoyStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const lk=(t,k)=>t+'|'+k;
+const pags=c=>{const p=c/CH_PAG;return p<10?(Math.round(p*10)/10).toLocaleString('es-ES'):Math.round(p).toLocaleString('es-ES')};
+const fFecha=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+function ordenTemas(ts){return (S.aj.orden||'peso')==='peso'?ts.sort((a,b)=>(peso[b]||0)-(peso[a]||0)||a-b):ts.sort((a,b)=>a-b)}
+function unidades(){const A=META.arts;if(!A)return null;
+  return ordenTemas(Object.keys(A).map(Number)).flatMap(t=>A[t].map(([k,c])=>({t,k,c})))}
+function etiqueta(u){const r=u.k.slice(u.k.indexOf('|')+1);return `tema ${u.t}, ${r==='pdf'?'documento PDF':/^\d/.test(r)?'art. '+r:r.replace(/\.$/,'')}`}
+function leidoTema(t){const A=META.arts&&META.arts[t];if(!A||!A.length)return null;let n=0;A.forEach(([k])=>{if(S.leido[lk(t,k)])n++});return{n,total:A.length,pct:Math.round(n/A.length*100)}}
+function plan(){
+  const U=unidades();if(!U)return null;
+  const hoy=hoyStr();let tot=0,leido=0,hoyC=0;
+  U.forEach(u=>{tot+=u.c;const f=S.leido[lk(u.t,u.k)];if(f){leido+=u.c;if(f===hoy)hoyC+=u.c}});
+  const fin=S.aj.fin||PLAN_FIN;
+  const dias=Math.max(1,Math.round((new Date(fin+'T12:00')-new Date(hoy+'T12:00'))/864e5)+1);  // hoy incluido
+  const pend=tot-(leido-hoyC);                       // lo que quedaba al empezar el día
+  const obj=Math.ceil(pend/dias);
+  let falta=obj-hoyC,hasta=null;
+  if(falta>0)for(const u of U){if(S.leido[lk(u.t,u.k)])continue;falta-=u.c;hasta=u;if(falta<=0)break}
+  const sig=U.find(u=>!S.leido[lk(u.t,u.k)]);
+  // ritmo: lo leído frente a un reparto lineal desde el primer día de plan
+  if(!S.aj.ini){S.aj.ini=hoy;save()}
+  const totDias=Math.max(1,Math.round((new Date(fin+'T12:00')-new Date(S.aj.ini+'T12:00'))/864e5)+1);
+  const pasados=Math.min(totDias,Math.round((new Date(hoy+'T12:00')-new Date(S.aj.ini+'T12:00'))/864e5));
+  const esperado=tot*pasados/totDias;
+  const nq=S.aj.pregDia||10,hq=S.dq[hoy]||0;
+  return{U,tot,leido,hoyC,obj,dias,fin,sig,hasta,nq,hq,atraso:esperado-(leido-hoyC),vencido:hoy>fin,lecturaOk:hoyC>=obj,ok:hoyC>=obj&&hq>=nq};
+}
+function racha(){const d=new Date();let n=0;if(!S.dok[hoyStr(d)])d.setDate(d.getDate()-1);while(S.dok[hoyStr(d)]){n++;d.setDate(d.getDate()-1)}return n}
+function renderHoy(){
+  const el=$('hHoy');if(!el)return;
+  if(!Q.length&&!META.temas){el.innerHTML='';el.style.display='none';return}
+  el.style.display='';
+  const P=plan();
+  if(!P){el.innerHTML=`<div class="lbl">Mínimo de hoy</div><p class="t" style="margin:0">Para ver tu mínimo diario, sube el archivo de contenido nuevo en Ajustes → «Actualizar archivos».</p>`;return}
+  const hoy=hoyStr();if(P.ok&&!S.dok[hoy]){S.dok[hoy]=1;save()}
+  const r=racha(),bar=(v,c)=>`<div class="bar"><i style="width:${Math.min(100,v*100)}%;background:${c}"></i></div>`;
+  const fin=P.leido>=P.tot;
+  let ritmo='';
+  if(fin)ritmo='¡Has terminado la 1ª vuelta! 🎉';
+  else if(P.vencido)ritmo=`La fecha (${fFecha(P.fin)}) ya ha pasado: cámbiala en Ajustes y la app volverá a repartir lo que falta.`;
+  else if(P.atraso>CH_PAG)ritmo=`Vas unas ${pags(P.atraso)} páginas por detrás; el mínimo de hoy ya lo tiene en cuenta.`;
+  else if(P.atraso<-CH_PAG)ritmo=`Vas unas ${pags(-P.atraso)} páginas por delante. ¡Bien!`;
+  else ritmo='Vas al día.';
+  el.innerHTML=`<div class="lbl">Mínimo de hoy${r?`<span class="racha">🔥 ${r} día${r===1?'':'s'} seguido${r===1?'':'s'}</span>`:''}</div>
+    ${P.ok?'<div class="ok-badge">✓ Mínimo de hoy cumplido</div>':''}
+    <div class="hoyrow"><div class="top"><span>📖 Lectura</span><b>${pags(Math.min(P.hoyC,P.obj))} de ${pags(P.obj)} págs.</b></div>${bar(P.obj?P.hoyC/P.obj:1,P.lecturaOk?'var(--ok)':'var(--accent)')}
+      <div class="sub">${P.lecturaOk?'Lectura de hoy hecha.':P.hasta?`Lee hasta el ${esc(etiqueta(P.hasta))}.`:''}</div></div>
+    <div class="hoyrow"><div class="top"><span>✍️ Preguntas</span><b>${Math.min(P.hq,P.nq)} de ${P.nq}</b></div>${bar(P.hq/P.nq,P.hq>=P.nq?'var(--ok)':'var(--accent)')}</div>
+    <div class="hoyrow"><div class="top"><span>Total 1ª vuelta</span><b>${Math.floor(P.leido/P.tot*100)}%</b></div>${bar(P.leido/P.tot,'var(--ok)')}
+      <div class="sub">${pags(P.leido)} de ${pags(P.tot)} págs. · objetivo: ${fFecha(P.fin)}${P.vencido||fin?'':` · quedan ${P.dias} días`}</div>
+      <div class="sub">${ritmo}</div></div>
+    <div class="grid2" style="margin-top:1rem">
+      <button class="btn" id="hLeer" ${P.sig?'':'disabled'}>Seguir leyendo</button>
+      <button class="btn2" id="hPreg">Preguntas del día</button>
+    </div>`;
+  if(P.sig)$('hLeer').onclick=()=>abrirExplicado(P.sig.t,P.sig.k);
+  $('hPreg').onclick=()=>preguntasDia(P);
+}
+function preguntasDia(P){
+  // tanda del día: de los temas leídos hoy (o del tema que toca), con prioridad; si no llegan, se completa con el resto
+  const hoy=hoyStr(),ts=new Set();
+  P.U.forEach(u=>{if(S.leido[lk(u.t,u.k)]===hoy)ts.add(u.t)});if(!ts.size&&P.sig)ts.add(P.sig.t);
+  const n=Math.max(5,P.nq-P.hq),base=filtro({temas:[...ts]});
+  let qs=elegir(base,n,'prioridad');
+  if(qs.length<n)qs=qs.concat(elegir(filtro().filter(q=>!qs.includes(q)),n-qs.length,'prioridad'));
+  startQuiz(qs,{tipo:'Preguntas del día',modo:'estudio'});
+}
+function btnLeido(key){return `<button class="leido ${S.leido[key]?'on':''}" data-k="${esc(key)}">${S.leido[key]?'Leído ✓':'Marcar leído'}</button>`}
+function clickLeido(e){const b=e.target.closest('.leido');if(!b)return;const k=b.dataset.k;
+  if(S.leido[k])delete S.leido[k];else S.leido[k]=hoyStr();
+  b.classList.toggle('on',!!S.leido[k]);b.textContent=S.leido[k]?'Leído ✓':'Marcar leído';save()}
+$('aFin').onchange=e=>{if(e.target.value){S.aj.fin=e.target.value;S.aj.ini=hoyStr();save();render()}};
+seg('aPreg',v=>{S.aj.pregDia=+v;save();render()});
+seg('aOrden',v=>{S.aj.orden=v;save();render()});
+
+// ── Temario explicado: artículo a artículo ──
+let EX=null;
+function renderExpLista(){
+  if(!$('expLista'))return;
+  const idx=(META.indice||{temas:[]}).temas.map(x=>x.t);
+  $('expLista').innerHTML=Object.keys(TEMAS).map(t=>{const lt=leidoTema(t);const hay=idx.includes(+t);
+    return hay?`<div class="leyrow" data-t="${t}"><div style="flex:1"><div class="n">${t}. ${esc(TEMAS[t])}</div>${lt?`<div class="bar" style="margin:.35rem 0 .15rem"><i style="width:${lt.pct}%;background:var(--ok)"></i></div><div class="sub">${lt.n} de ${lt.total} leídos</div>`:''}</div><span>›</span></div>`
+      :`<div class="leyrow off"><div><div class="n">${t}. ${esc(TEMAS[t])}</div><div class="sub">Pendiente de añadir.</div></div></div>`}).join('')||'<div class="empty">Sin contenido todavía.</div>';
+  document.querySelectorAll('#expLista .leyrow[data-t]').forEach(r=>r.onclick=()=>abrirExplicado(+r.dataset.t));
+}
+async function abrirExplicado(t,k){
+  let doc;try{doc=await leerTema(t)}catch{return alert('No se pudo abrir este tema. Comprueba la conexión.')}
+  const sl=[];
+  doc.normas.forEach((no,ni)=>{
+    if(no.doc){sl.push({ni,no,k:ni+'|pdf',pdf:true,ctx:[]});return}
+    let ctx=[];
+    no.items.forEach(it=>{if(it.h){ctx=ctx.slice(0,it.h-1);ctx[it.h-1]=it.x;return}
+      sl.push({ni,no,it,k:ni+'|'+(it.a||it.x),ctx:ctx.filter(Boolean)})});
+  });
+  if(!sl.length)return alert('Este tema aún no tiene artículos.');
+  let i=k!==undefined?sl.findIndex(s=>s.k===k):sl.findIndex(s=>!S.leido[lk(t,s.k)]);
+  if(i<0)i=0;
+  EX={t,doc,sl,i};
+  $('explic').classList.add('open');document.body.style.overflow='hidden';
+  drawEx();
+}
+function pregArt(s){if(!s.it||!s.it.a)return[];const a=String(s.it.a).toLowerCase();
+  return Q.filter(q=>usable(q)&&q.t==EX.t&&q.art&&String(q.art).split('.')[0].toLowerCase()===a&&(EX.doc.normas.length===1||s.ni===0))}
+function parrafos(v,cls=''){return (Array.isArray(v)?v:[v]).filter(Boolean).map(x=>`<p class="${cls}">${esc(x)}</p>`).join('')}
+function drawEx(){
+  const{t,doc,sl,i}=EX,s=sl[i],n=sl.length,key=lk(t,s.k),leidos=sl.filter(x=>S.leido[lk(t,x.k)]).length;
+  const fz=S.aj.lfz||1,qs=pregArt(s),ult=i===n-1;
+  const texto=s.pdf?`<div class="lbl">${esc(s.no.nombre)}</div><p class="t"><b>Entra:</b> ${esc(s.no.alcance)}</p><p class="t">Es un documento PDF: se lee en el original.</p><a class="btn2" style="display:block;text-align:center;text-decoration:none" href="${esc(s.no.url)}" target="_blank" rel="noopener">Abrir el documento (PDF)</a>`
+    :`<div class="lbl">Texto literal${doc.normas.length>1?' · '+esc(s.no.nombre):''}</div><div class="ltext" style="--lfz:${fz}"><b class="at" style="display:block;margin-bottom:.3rem">${esc(s.it.x)}</b>${s.it.p.map(p=>typeof p==='string'?`<p>${esc(p)}</p>`:p.n?`<p class="nota">${esc(p.n)}</p>`:p.t||'').join('')}</div>`;
+  const ex=s.it&&(s.it.e||s.it.ej);
+  $('ewrap').innerHTML=`<div class="lbar"><button class="x" id="eX" aria-label="Cerrar">✕</button><div class="tt">Tema ${t}. ${esc(doc.titulo)}<div class="sub" style="font-weight:500">${i+1} de ${n} · ${leidos} leídos</div></div><button class="fz" id="eMenos" aria-label="Letra más pequeña">A−</button><button class="fz" id="eMas" aria-label="Letra más grande">A+</button></div>
+    <div class="bar" style="margin-top:.5rem"><i style="width:${leidos/n*100}%;background:var(--ok)"></i></div>
+    <div class="ctx">${s.ctx.map(esc).join(' › ')}</div>
+    <div class="card">${texto}<div style="margin-top:.6rem">${S.leido[key]?'<span class="ok-badge">✓ Leído</span>':''}</div></div>
+    <div class="card expl"><div class="lbl">Explicación y ejemplos</div>
+      ${ex?parrafos(s.it.e)+(s.it.ej?'<div class="lbl" style="margin-top:.8rem">Ejemplos</div>'+parrafos(s.it.ej,'ej'):'')
+        :'<div class="pend">Pendiente: la explicación de este artículo se añadirá más adelante.</div>'}</div>
+    ${qs.length?`<button class="btn2" id="ePreg" style="margin-bottom:1rem">Preguntas de este artículo (${qs.length})</button>`:''}
+    <div class="qnav" style="z-index:46"><div class="in">
+      <button class="btn2" id="ePrev" ${i===0?'disabled':''}>‹ Anterior</button>
+      <button class="btn" id="eNext">${ult?'Terminar ✓':'Siguiente ›'}</button>
+    </div></div>`;
+  $('explic').scrollTo(0,0);
+  $('eX').onclick=cerrarEx;
+  const fzs=v=>{S.aj.lfz=Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10));save();drawEx()};
+  $('eMenos').onclick=()=>fzs(-.1);$('eMas').onclick=()=>fzs(.1);
+  $('ePrev').onclick=()=>exMover(-1);$('eNext').onclick=()=>exMover(1);
+  if($('ePreg'))$('ePreg').onclick=()=>startQuiz(qs.sort(()=>Math.random()-.5),{tipo:'Preguntas del artículo',modo:'estudio',encima:true});
+}
+function exMover(d){if(!EX)return;
+  if(d>0){const k=lk(EX.t,EX.sl[EX.i].k);if(!S.leido[k]){S.leido[k]=hoyStr();save()}
+    if(EX.i===EX.sl.length-1){cerrarEx();return}}
+  EX.i=Math.min(EX.sl.length-1,Math.max(0,EX.i+d));drawEx()}
+function cerrarEx(){$('explic').classList.remove('open');EX=null;bodyLock();render()}
+(()=>{let x0=null,y0=null;const el=$('explic');
+  el.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)exMover(dx<0?1:-1)},{passive:true});
+  document.addEventListener('keydown',e=>{if(!EX||$('quiz').classList.contains('open')||$('lector').classList.contains('open'))return;
+    if(e.key==='ArrowRight')exMover(1);else if(e.key==='ArrowLeft')exMover(-1);else if(e.key==='Escape')cerrarEx()});
+})();
+
 // ── Exportar / importar ──
 $('aExport').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='progreso-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
-$('aImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.r)throw 0;if(confirm('Esto sustituye tu progreso actual por el del archivo. ¿Seguir?')){S=d;S.hist??=[];S.aj??={};save();applyTheme();render()}}catch{alert('Ese archivo no es un progreso válido.')}e.target.value=''};
-$('aReset').onclick=()=>{if(confirm('¿Borrar todo tu progreso? No se puede deshacer.')){S={r:{},hist:[],aj:S.aj};save();render()}};
+$('aImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.r)throw 0;if(confirm('Esto sustituye tu progreso actual por el del archivo. ¿Seguir?')){S=norm(d);save();applyTheme();render()}}catch{alert('Ese archivo no es un progreso válido.')}e.target.value=''};
+$('aReset').onclick=()=>{if(confirm('¿Borrar todo tu progreso (preguntas, tests y artículos leídos)? No se puede deshacer.')){S=norm({aj:S.aj});save();render()}};
 
 // ── Arranque ──
 const hideLoading=()=>$('loading').classList.add('hidden');
@@ -529,7 +710,7 @@ function usarBanco(arr){
   Q=arr;QI={};peso={};artFreq={};
   const cnt={};Q.forEach(q=>{QI[q.id]=q;cnt[q.t]=(cnt[q.t]||0)+1;const k=q.ley+'|'+q.art;if(q.ley&&q.art)artFreq[k]=(artFreq[k]||0)+1});
   const tot=Q.length;for(const t in cnt)peso[t]=cnt[t]/tot*100;
-  const h=location.hash.slice(1);show(['inicio','practicar','ley','progreso','ajustes'].includes(h)?h:'inicio');
+  let h=location.hash.slice(1);if(h==='ley')h='temario';show(['inicio','practicar','temario','explicado','progreso','ajustes'].includes(h)?h:'inicio');
 }
 function validarBanco(d){if(!Array.isArray(d)||d.length<50||!d.every(q=>q.id&&q.q&&Array.isArray(q.o)&&q.o.length===4))throw new Error('formato');return d}
 // Un archivo puede ser el banco de preguntas (lista) o el contenido (objeto con tipo "contenido").
@@ -566,7 +747,7 @@ function escuchar(){
   },err=>console.error(err)));
   unsubs.push(fs.onSnapshot(fs.doc(db,'progreso',uid),snap=>{
     if(!snap.exists()){save();return}
-    const d=snap.data();if((d.ts||0)>(S.ts||0)){S=JSON.parse(d.json);localStorage.setItem('estudiar',d.json);applyTheme();if(!T)render()}
+    const d=snap.data();if((d.ts||0)>(S.ts||0)){S=norm(JSON.parse(d.json));localStorage.setItem('estudiar',d.json);applyTheme();if(!T)render()}
   },err=>console.error(err)));
 }
 $('impFile').onchange=async e=>{const fl=[...e.target.files];if(!fl.length)return;$('impErr').textContent='Subiendo…';
