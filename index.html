@@ -263,7 +263,7 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
     <div class="lbl">Plan de estudio</div>
     <div class="f"><label for="aFin">Terminar la 1ª vuelta del temario el</label><input type="date" id="aFin" class="inp"></div>
     <div class="f"><label>Preguntas al día (como máximo; salen de lo que hayas leído ese día)</label><div class="seg" id="aPreg"><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
-    <div class="f"><label>Orden de lectura</label><div class="seg" id="aOrden"><button data-v="peso">Lo que más cae primero</button><button data-v="num">Por número de tema</button><button data-v="mio">Mi orden</button></div>
+    <div class="f"><label>Orden de lectura</label><div class="seg" id="aOrden" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-v="reco">Orden recomendado</button><button data-v="peso">Lo que más cae primero</button><button data-v="num">Por número de tema</button><button data-v="mio">Mi orden</button></div>
     <div id="aOrdenLista" style="margin-top:.6rem"></div></div>
     <p class="hint">El mínimo de lectura se reparte por cantidad de texto entre los días que quedan, y se recalcula cada día con lo que te falte.</p>
   </div>
@@ -419,7 +419,7 @@ function render(){
   $('aBarajar').checked=!!S.aj.barajar;
   $('aFin').value=S.aj.fin||PLAN_FIN;
   document.querySelectorAll('#aPreg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.aj.pregDia||10)));
-  document.querySelectorAll('#aOrden button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.aj.orden||'peso')));
+  document.querySelectorAll('#aOrden button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.aj.orden||'reco')));
   const conR=Q.filter(usable).length;
   $('aBanco').textContent=Q.length?`${Q.length} preguntas, ${conR} con respuesta (${Q.filter(q=>q.of).length} oficiales). ${META.indice?META.indice.temas.length+' temas con texto oficial.':'Falta el archivo de contenido.'}`:'Sin preguntas.';
   $('aBancoNota').textContent=META.nota||'';
@@ -599,11 +599,13 @@ const hoyStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart
 const lk=(t,k)=>t+'|'+k;
 const pags=c=>{const p=c/CH_PAG;return p<10?(Math.round(p*10)/10).toLocaleString('es-ES'):Math.round(p).toLocaleString('es-ES')};
 const fFecha=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
-function ordenTemas(ts,modo=S.aj.orden||'peso'){
+const ORDEN_RECO=[2,1,5,4,6,8,9,7,10,13,14,21,15,16,17,18,19,20,11,12,22,23,24,25,26,3,27,28];
+function ordenTemas(ts,modo=S.aj.orden||'reco'){
   if(modo==='mio'&&Array.isArray(S.aj.miOrden)){const pos=t=>{const i=S.aj.miOrden.indexOf(t);return i<0?1e3+t:i};return ts.sort((a,b)=>pos(a)-pos(b))}
+  if(modo==='reco'){const pos=t=>{const i=ORDEN_RECO.indexOf(t);return i<0?1e3+t:i};return ts.sort((a,b)=>pos(a)-pos(b))}
   return modo==='num'?ts.sort((a,b)=>a-b):ts.sort((a,b)=>(peso[b]||0)-(peso[a]||0)||a-b)}
 function renderMiOrden(){const el=$('aOrdenLista');if(!el)return;
-  if((S.aj.orden||'peso')!=='mio'){el.innerHTML='';return}
+  if((S.aj.orden||'reco')!=='mio'){el.innerHTML='';return}
   const ts=ordenTemas(Object.keys(TEMAS).map(Number),'mio');
   el.innerHTML=`<p class="hint" style="margin-bottom:.4rem">Ordena los temas con las flechas. Se leen de arriba abajo.</p>`+ts.map((t,i)=>`<div class="leyrow" style="cursor:default;padding:.45rem 0"><div class="n" style="flex:1">${i+1}. Tema ${t}. ${esc(TEMAS[t])}</div><div style="display:flex;gap:.3rem;flex:none"><button class="leido" style="margin:0;min-width:40px" data-mv="${t}" data-d="-1" ${i===0?'disabled':''} aria-label="Subir">↑</button><button class="leido" style="margin:0;min-width:40px" data-mv="${t}" data-d="1" ${i===ts.length-1?'disabled':''} aria-label="Bajar">↓</button></div></div>`).join('');
 }
@@ -679,7 +681,7 @@ function clickLeido(e){const d=e.target.closest('.dudabtn');if(d)return abrirDud
   b.classList.toggle('on',!!S.leido[k]);b.textContent=S.leido[k]?'Leído ✓':'Marcar leído';save()}
 $('aFin').onchange=e=>{if(e.target.value){S.aj.fin=e.target.value;S.aj.ini=hoyStr();save();render()}};
 seg('aPreg',v=>{S.aj.pregDia=+v;save();render()});
-seg('aOrden',v=>{if(v==='mio'&&!Array.isArray(S.aj.miOrden))S.aj.miOrden=ordenTemas(Object.keys(TEMAS).map(Number),S.aj.orden||'peso');S.aj.orden=v;save();render()});
+seg('aOrden',v=>{if(v==='mio'&&!Array.isArray(S.aj.miOrden))S.aj.miOrden=ordenTemas(Object.keys(TEMAS).map(Number),S.aj.orden||'reco');S.aj.orden=v;save();render()});
 $('aOrdenLista').onclick=e=>{const b=e.target.closest('button[data-mv]');if(!b)return;
   const ts=ordenTemas(Object.keys(TEMAS).map(Number),'mio'),i=ts.indexOf(+b.dataset.mv),j=i+(+b.dataset.d);if(j<0||j>=ts.length)return;
   [ts[i],ts[j]]=[ts[j],ts[i]];S.aj.miOrden=ts;save();render()};
