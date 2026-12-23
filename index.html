@@ -595,7 +595,9 @@ $('leyBajar').onclick=async()=>{const idx=await cargarIndiceLeyes();let ok=0;$('
 // ── Plan de estudio: mínimo diario (progreso por artículos, reparto por cantidad de texto) ──
 const PLAN_FIN='2027-02-28';              // fecha por defecto para terminar la 1ª vuelta (editable en Ajustes)
 const CH_PAG=3000;                         // caracteres que contamos como una página
-const hoyStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const CORTE=4;                             // el día de estudio termina a las 4:00: lo hecho de madrugada cuenta para el día anterior
+const hoyStr=(f=new Date())=>{const d=new Date(f);d.setHours(d.getHours()-CORTE);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const DIAS_PEND=7;                         // días hacia atrás en los que se buscan preguntas del día sin hacer
 const lk=(t,k)=>t+'|'+k;
 const pags=c=>{const p=c/CH_PAG;return p<10?(Math.round(p*10)/10).toLocaleString('es-ES'):Math.round(p).toLocaleString('es-ES')};
 const fFecha=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
@@ -613,6 +615,21 @@ function unidades(){const A=META.arts;if(!A)return null;
   return ordenTemas(Object.keys(A).map(Number)).flatMap(t=>A[t].map(([k,c])=>({t,k,c})))}
 function etiqueta(u){const r=u.k.slice(u.k.indexOf('|')+1);return `tema ${u.t}, ${r==='pdf'?'documento PDF':/^\d/.test(r)?'art. '+r:r.replace(/\.$/,'')}`}
 function leidoTema(t){const A=META.arts&&META.arts[t];if(!A||!A.length)return null;let n=0;A.forEach(([k])=>{if(S.leido[lk(t,k)])n++});return{n,total:A.length,pct:Math.round(n/A.length*100)}}
+// preguntas de los artículos marcados como leídos el día `dia`
+function preguntasDe(U,dia){
+  const leidos=new Set();U.forEach(u=>{if(S.leido[lk(u.t,u.k)]===dia)leidos.add(u.t+'|'+u.k.slice(u.k.indexOf('|')+1).toLowerCase())});
+  return{leidos,pool:leidos.size?filtro().filter(q=>q.art&&leidos.has(q.t+'|'+String(q.art).split('.')[0].toLowerCase())):[]};
+}
+// último día anterior a hoy con preguntas del día sin hacer; las contestadas después de leer ya no cuentan como pendientes
+function pendientesAtras(U,hoy){
+  const d=new Date(hoy+'T12:00');
+  for(let i=1;i<=DIAS_PEND;i++){d.setDate(d.getDate()-1);
+    const dia=hoyStr(d),{pool}=preguntasDe(U,dia);
+    const qs=pool.filter(q=>!S.r[q.id]||hoyStr(new Date(S.r[q.id][2]))<dia);
+    const n=Math.min(S.aj.pregDia||10,pool.length)-(pool.length-qs.length);
+    if(n>0)return{dia,ayer:i===1,qs,n}}
+  return null;
+}
 function plan(){
   const U=unidades();if(!U)return null;
   const hoy=hoyStr();let tot=0,leido=0,hoyC=0;
@@ -630,11 +647,10 @@ function plan(){
   const pasados=Math.min(totDias,Math.round((new Date(hoy+'T12:00')-new Date(S.aj.ini+'T12:00'))/864e5));
   const esperado=tot*pasados/totDias;
   // preguntas del día: solo de los artículos leídos hoy (si hay menos que el objetivo, se queda en menos)
-  const leidosHoy=new Set();U.forEach(u=>{if(S.leido[lk(u.t,u.k)]===hoy)leidosHoy.add(u.t+'|'+u.k.slice(u.k.indexOf('|')+1).toLowerCase())});
-  const poolHoy=filtro().filter(q=>q.art&&leidosHoy.has(q.t+'|'+String(q.art).split('.')[0].toLowerCase()));
+  const{leidos:leidosHoy,pool:poolHoy}=preguntasDe(U,hoy);
   const hechasHoy=poolHoy.filter(q=>S.r[q.id]&&hoyStr(new Date(S.r[q.id][2]))===hoy);
   const nq=Math.min(S.aj.pregDia||10,poolHoy.length),hq=Math.min(nq,hechasHoy.length);
-  return{U,poolHoy,hechasHoy,leidosHoy,tot,leido,hoyC,obj,dias,fin,sig,hasta,nq,hq,atraso:esperado-(leido-hoyC),vencido:hoy>fin,lecturaOk:hoyC>=obj,ok:hoyC>=obj&&hq>=nq};
+  return{U,atras:pendientesAtras(U,hoy),poolHoy,hechasHoy,leidosHoy,tot,leido,hoyC,obj,dias,fin,sig,hasta,nq,hq,atraso:esperado-(leido-hoyC),vencido:hoy>fin,lecturaOk:hoyC>=obj,ok:hoyC>=obj&&hq>=nq};
 }
 function racha(){const d=new Date();let n=0;if(!S.dok[hoyStr(d)])d.setDate(d.getDate()-1);while(S.dok[hoyStr(d)]){n++;d.setDate(d.getDate()-1)}return n}
 function renderHoy(){
@@ -664,9 +680,11 @@ function renderHoy(){
     <div class="grid2" style="margin-top:1rem">
       <button class="btn" id="hLeer" ${P.sig?'':'disabled'}>Seguir leyendo</button>
       <button class="btn2" id="hPreg" ${P.nq>P.hq?'':'disabled'}>Preguntas del día</button>
-    </div>`;
+    </div>${P.atras?`
+    <button class="btn2" id="hAtras" style="margin-top:.6rem;width:100%">Pendientes ${P.atras.ayer?'de ayer':'del '+new Date(P.atras.dia+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long'})} (${P.atras.n})</button>`:''}`;
   if(P.sig)$('hLeer').onclick=()=>abrirExplicado(P.sig.t,P.sig.k);
   $('hPreg').onclick=()=>preguntasDia(P);
+  if(P.atras)$('hAtras').onclick=()=>startQuiz(elegir(P.atras.qs,P.atras.n,'prioridad'),{tipo:'Preguntas pendientes',modo:'estudio'});
 }
 function preguntasDia(P){
   // solo preguntas de los artículos leídos hoy que aún no has contestado hoy; si son menos que el objetivo, salen menos
