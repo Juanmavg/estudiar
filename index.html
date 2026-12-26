@@ -31,8 +31,8 @@ header{padding:1.4rem 1.1rem .8rem;display:flex;justify-content:space-between;al
 h1{font-size:1.9rem;line-height:1.05;font-weight:800;letter-spacing:-.02em}
 .count{text-align:right;font-size:.78rem;color:var(--muted)}.count b{display:block;font-size:1.5rem;color:var(--accent);line-height:1.1}
 .banner{display:none;margin:0 1.1rem 1rem;padding:.7rem 1rem;border-radius:12px;font-size:.85rem;background:rgba(224,80,80,.12);border:1px solid rgba(224,80,80,.3);color:var(--bad)}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.15rem;padding:.4rem .4rem .7rem}
-nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:.74rem;line-height:1.15;padding:.45rem .1rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(7,auto);gap:.1rem;padding:.4rem .3rem .7rem}
+nav a{text-align:center;text-decoration:none;color:var(--soft);font-weight:600;font-size:clamp(.62rem,3.1vw,.74rem);line-height:1.15;padding:.45rem .1rem;border-radius:10px;min-height:44px;display:flex;align-items:center;justify-content:center}
 nav a.on{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section{padding:0 1.1rem;display:none}section.on{display:block}
@@ -137,6 +137,17 @@ p.t{font-size:.9rem;color:var(--soft);margin-bottom:.6rem}
 .modal textarea{width:100%;min-height:140px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.8rem;font:inherit;font-size:16px;margin-bottom:.7rem;resize:vertical}
 .login.modal{z-index:80;background:var(--bg)}
 .qart .ltext{font-size:.92rem}.qart p.ap{background:var(--accent-dim);border-radius:6px;padding:.1rem .35rem}
+/* clases */
+.artrow{display:flex;gap:.6rem;align-items:center;width:100%;text-align:left;border:0;background:none;border-bottom:1px solid var(--border);padding:.55rem 0;font-size:.88rem;cursor:pointer;min-height:44px}.artrow:last-child{border-bottom:0}
+.artrow i{flex:none;width:20px;font-style:normal;font-weight:700;color:var(--ok);text-align:center}.artrow span{flex:1}
+.min{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.35rem .5rem;font-size:.88rem}.min b{font-variant-numeric:tabular-nums}
+.resu{font-size:calc(.95rem*var(--lfz,1));line-height:1.55;overflow-wrap:anywhere}.resu h2{font-size:1.12em;font-weight:800;color:var(--accent);margin:1.5rem 0 .5rem}.resu h3{font-size:1em;font-weight:700;margin:1.1rem 0 .4rem}.resu h4{font-size:.95em;font-weight:600;margin:.9rem 0 .3rem}
+.resu p{margin-bottom:.55rem}.resu p.nota{font-size:.85em;color:var(--muted);border-left:3px solid var(--border);padding-left:.6rem}
+.resu ul,.resu ol{padding-left:1.15rem;margin-bottom:.5rem}.resu li{margin-bottom:.35rem}.resu li ul{margin:.35rem 0 0}
+.resu table{border-collapse:collapse;font-size:.85em;margin:.6rem 0;display:block;overflow-x:auto;overflow-wrap:normal}.resu td,.resu th{border:1px solid var(--border);padding:.35rem .45rem;vertical-align:top;text-align:left;min-width:6.5rem}
+.resu td:nth-child(n+4){min-width:12rem}
+.resu a{color:var(--accent)}
+.lector#clase{z-index:44}
 code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem;word-break:break-all}
 </style>
 </head>
@@ -174,6 +185,7 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
   <a href="#practicar" data-s="practicar">Practicar</a>
   <a href="#temario" data-s="temario">Temario Completo</a>
   <a href="#explicado" data-s="explicado">Temario explicado</a>
+  <a href="#clases" data-s="clases">Clases</a>
   <a href="#progreso" data-s="progreso">Progreso</a>
   <a href="#ajustes" data-s="ajustes">Ajustes</a>
 </nav>
@@ -247,6 +259,15 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
   </div>
 </section>
 
+<!-- CLASES -->
+<section id="s-clases">
+  <div class="card">
+    <div class="lbl">Clases</div>
+    <p class="t">En cada clase: qué artículos leer antes, en qué minuto empieza cada parte y el resumen.</p>
+    <div id="clLista"></div>
+  </div>
+</section>
+
 <!-- PROGRESO -->
 <section id="s-progreso">
   <div class="card"><div class="lbl">Por tema</div><p class="t">Toca un tema para practicarlo.</p><div class="rows" id="gTemas"></div></div>
@@ -309,6 +330,7 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
 <!-- TEST -->
 <div class="quiz" id="quiz"><div class="qwrap" id="qwrap"></div></div>
 <div class="lector" id="lector"><div class="lwrap" id="lwrap"></div></div>
+<div class="lector" id="clase"><div class="lwrap" id="cwrap"></div></div>
 <div class="lector" id="explic"><div class="lwrap" id="ewrap"></div></div>
 
 <script type="module">
@@ -333,7 +355,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let Q=[],QI={},peso={},artFreq={};
 let S=JSON.parse(localStorage.getItem('estudiar')||'null')||{r:{},hist:[],aj:{}};
-const norm=x=>{x.r??={};x.hist??=[];x.aj??={};x.leido??={};x.lt??={};x.dq??={};x.dok??={};return x};norm(S);
+const norm=x=>{x.r??={};x.hist??=[];x.aj??={};x.leido??={};x.lt??={};x.dq??={};x.dok??={};x.cv??={};return x};norm(S);
 // Une dos copias del progreso (este dispositivo y la nube) sin perder nada de ninguna:
 // preguntas = la respuesta más reciente; artículos leídos = el último cambio (lt) de cada artículo; tests, días y racha = suma de ambos.
 function unir(a,b){
@@ -343,6 +365,7 @@ function unir(a,b){
   const hk=new Set(o.hist.map(h=>h.f+'|'+h.tipo));x.hist.forEach(h=>{if(!hk.has(h.f+'|'+h.tipo))o.hist.push(h)});o.hist.sort((p,q)=>p.f-q.f);
   for(const k of new Set([...Object.keys(x.leido),...Object.keys(x.lt)])){const tx=x.lt[k]||0,to=o.lt[k]||0;
     if(tx>to||(tx===to&&x.leido[k]&&!o.leido[k])){if(x.leido[k])o.leido[k]=x.leido[k];else delete o.leido[k];o.lt[k]=tx}}
+  for(const c in x.cv)if(!o.cv[c]||x.cv[c].t>o.cv[c].t)o.cv[c]=x.cv[c];   // clases vistas: el último cambio
   for(const d in x.dq)o.dq[d]=Math.max(o.dq[d]||0,x.dq[d]);
   for(const d in x.dok)o.dok[d]=1;
   o.ts=Math.max(a.ts||0,b.ts||0);return o}
@@ -415,7 +438,7 @@ function render(){
   document.querySelectorAll('.row[data-t]').forEach(r=>r.onclick=()=>{pTemas=new Set([+r.dataset.t]);show('practicar')});
   // historial
   $('gHist').innerHTML=S.hist.length?S.hist.slice().reverse().slice(0,30).map(h=>`<div class="item"><div><b>${esc(h.tipo)}</b><div class="sub">${new Date(h.f).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · ${h.n} preguntas · ${Math.round(h.seg/60)} min</div></div><div style="text-align:right"><b>${h.ac}/${h.n}</b>${h.tipo==='Simulacro'?`<div class="sub" style="color:${h.nota>=20?'var(--ok)':'var(--bad)'}">${h.nota.toFixed(2)} / 40</div>`:''}</div></div>`).join(''):'<div class="empty">Todavía no has hecho ningún test.</div>';
-  renderPracticar();renderLeyes();renderHoy();renderExpLista();renderDudas();renderMiOrden();
+  renderPracticar();renderLeyes();renderHoy();renderExpLista();renderClases();renderDudas();renderMiOrden();
   $('aBarajar').checked=!!S.aj.barajar;
   $('aFin').value=S.aj.fin||PLAN_FIN;
   document.querySelectorAll('#aPreg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.aj.pregDia||10)));
@@ -600,6 +623,7 @@ const hoyStr=(f=new Date())=>{const d=new Date(f);d.setHours(d.getHours()-CORTE)
 const DIAS_PEND=7;                         // días hacia atrás en los que se buscan preguntas del día sin hacer
 const lk=(t,k)=>t+'|'+k;
 const pags=c=>{const p=c/CH_PAG;return p<10?(Math.round(p*10)/10).toLocaleString('es-ES'):Math.round(p).toLocaleString('es-ES')};
+const pags1=c=>(Math.round(c/CH_PAG*10)/10).toLocaleString('es-ES');   // siempre con un decimal
 const fFecha=s=>new Date(s+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
 const ORDEN_RECO=[2,1,5,4,6,8,9,7,10,13,14,21,15,16,17,18,19,20,11,12,22,23,24,25,26,3,27,28];
 function ordenTemas(ts,modo=S.aj.orden||'reco'){
@@ -614,7 +638,7 @@ function renderMiOrden(){const el=$('aOrdenLista');if(!el)return;
 function unidades(){const A=META.arts;if(!A)return null;
   return ordenTemas(Object.keys(A).map(Number)).flatMap(t=>A[t].map(([k,c])=>({t,k,c})))}
 function etiqueta(u){const r=u.k.slice(u.k.indexOf('|')+1);return `tema ${u.t}, ${r==='pdf'?'documento PDF':/^\d/.test(r)?'art. '+r:r.replace(/\.$/,'')}`}
-function leidoTema(t){const A=META.arts&&META.arts[t];if(!A||!A.length)return null;let n=0;A.forEach(([k])=>{if(S.leido[lk(t,k)])n++});return{n,total:A.length,pct:Math.round(n/A.length*100)}}
+function leidoTema(t){const A=META.arts&&META.arts[t];if(!A||!A.length)return null;let n=0,c=0,ct=0;A.forEach(([k,ch])=>{ct+=ch;if(S.leido[lk(t,k)]){n++;c+=ch}});return{n,c,ct,total:A.length,pct:Math.round(n/A.length*100)}}
 // preguntas de los artículos marcados como leídos el día `dia`
 function preguntasDe(U,dia){
   const leidos=new Set();U.forEach(u=>{if(S.leido[lk(u.t,u.k)]===dia)leidos.add(u.t+'|'+u.k.slice(u.k.indexOf('|')+1).toLowerCase())});
@@ -710,19 +734,21 @@ function renderExpLista(){
   if(!$('expLista'))return;
   const idx=(META.indice||{temas:[]}).temas.map(x=>x.t);
   $('expLista').innerHTML=Object.keys(TEMAS).map(t=>{const lt=leidoTema(t);const hay=idx.includes(+t);
-    return hay?`<div class="leyrow" data-t="${t}"><div style="flex:1"><div class="n">${t}. ${esc(TEMAS[t])}</div>${lt?`<div class="bar" style="margin:.35rem 0 .15rem"><i style="width:${lt.pct}%;background:var(--ok)"></i></div><div class="sub">${lt.n} de ${lt.total} leídos</div>`:''}</div><span>›</span></div>`
+    return hay?`<div class="leyrow" data-t="${t}"><div style="flex:1"><div class="n">${t}. ${esc(TEMAS[t])}</div>${lt?`<div class="bar" style="margin:.35rem 0 .15rem"><i style="width:${lt.pct}%;background:var(--ok)"></i></div><div class="sub">${lt.n} de ${lt.total} artículos · ${pags1(lt.c)} de ${pags1(lt.ct)} págs.</div>`:''}</div><span>›</span></div>`
       :`<div class="leyrow off"><div><div class="n">${t}. ${esc(TEMAS[t])}</div><div class="sub">Pendiente de añadir.</div></div></div>`}).join('')||'<div class="empty">Sin contenido todavía.</div>';
   document.querySelectorAll('#expLista .leyrow[data-t]').forEach(r=>r.onclick=()=>abrirExplicado(+r.dataset.t));
 }
-async function abrirExplicado(t,k){
+// solo = lista de claves: recorre únicamente esos artículos (los de una clase)
+async function abrirExplicado(t,k,solo){
   let doc;try{doc=await leerTema(t)}catch{return alert('No se pudo abrir este tema. Comprueba la conexión.')}
-  const sl=[];
+  let sl=[];
   doc.normas.forEach((no,ni)=>{
     if(no.doc){sl.push({ni,no,k:ni+'|pdf',pdf:true,ctx:[]});return}
     let ctx=[];
     no.items.forEach(it=>{if(it.h){ctx=ctx.slice(0,it.h-1);ctx[it.h-1]=it.x;return}
       sl.push({ni,no,it,k:ni+'|'+(it.a||it.x),ctx:ctx.filter(Boolean)})});
   });
+  if(solo)sl=sl.filter(s=>solo.includes(s.k));
   if(!sl.length)return alert('Este tema aún no tiene artículos.');
   let i=k!==undefined?sl.findIndex(s=>s.k===k):sl.findIndex(s=>!S.leido[lk(t,s.k)]);
   if(i<0)i=0;
@@ -769,9 +795,56 @@ function cerrarEx(){$('explic').classList.remove('open');EX=null;bodyLock();rend
   el.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
     if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)exMover(dx<0?1:-1)},{passive:true});
   document.addEventListener('keydown',e=>{if(!EX||$('quiz').classList.contains('open')||$('lector').classList.contains('open'))return;
-    if(e.key==='ArrowRight')exMover(1);else if(e.key==='ArrowLeft')exMover(-1);else if(e.key==='Escape')cerrarEx()});
+    if(e.key==='ArrowRight')exMover(1);else if(e.key==='ArrowLeft')exMover(-1);else if(e.key==='Escape'){e.stopImmediatePropagation();cerrarEx()}});   // para que no cierre también la clase de debajo
 })();
 
+
+// ── Clases de la academia (contenido privado: META.clases) ──
+let CL=null;
+const clases=()=>META.clases||[];
+const vista=id=>!!(S.cv[id]&&S.cv[id].v);
+const nArts=(n,tot)=>`${n} de ${tot} artículo${tot===1?'':'s'}`;
+// artículos leídos y páginas de un bloque de lectura
+function leidoBloque(b){const L=Object.fromEntries(((META.arts||{})[b.t]||[]));let n=0,c=0,ct=0;
+  b.k.forEach(([k])=>{const ch=L[k]||0;ct+=ch;if(S.leido[lk(b.t,k)]){n++;c+=ch}});return{n,c,ct,total:b.k.length}}
+function leidoClase(c){const o={n:0,c:0,ct:0,total:0};c.partes.forEach(p=>p.leer.forEach(b=>{const x=leidoBloque(b);for(const k in o)o[k]+=x[k]}));return o}
+function renderClases(){
+  if(!$('clLista'))return;
+  $('clLista').innerHTML=clases().map(c=>{const l=leidoClase(c);
+    return `<div class="leyrow" data-c="${esc(c.id)}"><div style="flex:1"><div class="n">${esc(c.titulo)}</div><div class="sub">${c.partes.map(p=>esc(p.profesor+': '+p.que)).join('<br>')}</div><div class="bar" style="margin:.35rem 0 .15rem"><i style="width:${l.total?l.n/l.total*100:0}%;background:var(--ok)"></i></div><div class="sub">Leídos ${nArts(l.n,l.total)} · ${pags1(l.c)} de ${pags1(l.ct)} págs.</div>${vista(c.id)?'<div class="ok-badge">✓ Clase vista</div>':''}</div><span>›</span></div>`}).join('')
+    ||'<div class="empty">Todavía no hay clases. Sube el archivo de contenido nuevo en Ajustes → «Actualizar archivos».</div>';
+  document.querySelectorAll('#clLista .leyrow').forEach(r=>r.onclick=()=>abrirClase(r.dataset.c));
+  if(CL)drawClase();
+}
+function abrirClase(id){
+  const c=clases().find(x=>x.id===id);if(!c)return;
+  CL={id,ab:new Set()};
+  $('cwrap').innerHTML=`<div class="lbar"><button class="x" id="cX" aria-label="Cerrar">✕</button><div class="tt">${esc(c.titulo)}${c.duracion?`<div class="sub" style="font-weight:500">Dura ${esc(c.duracion)}</div>`:''}</div><button class="fz" id="cMenos" aria-label="Letra más pequeña">A−</button><button class="fz" id="cMas" aria-label="Letra más grande">A+</button></div>
+    <div id="cTop"></div>
+    <div class="card"><div class="lbl">Resumen de la clase</div><div class="resu" id="cRes" style="--lfz:${S.aj.lfz||1}">${c.resumen||''}</div></div>`;
+  $('clase').classList.add('open');bodyLock();$('clase').scrollTo(0,0);
+  drawClase();
+  $('cX').onclick=cerrarClase;
+  const fzs=v=>{S.aj.lfz=Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10));$('cRes').style.setProperty('--lfz',S.aj.lfz);save()};
+  $('cMenos').onclick=()=>fzs(-.1);$('cMas').onclick=()=>fzs(.1);
+}
+function cerrarClase(){$('clase').classList.remove('open');CL=null;bodyLock();render()}
+// parte de arriba (lo que cambia al leer); el resumen no se repinta
+function drawClase(){
+  const c=clases().find(x=>x.id===CL.id);if(!c)return cerrarClase();
+  const bl=c.partes.flatMap(p=>p.leer.map(b=>({p,b})));
+  $('cTop').innerHTML=`<div class="card" style="margin-top:1rem"><div class="lbl">Leer antes de verla</div>${bl.map(({p,b},i)=>{const l=leidoBloque(b),fin=l.n===l.total;
+      return `<div style="${i?'margin-top:1.3rem':''}"><b>${esc(b.n)}, arts. ${esc(b.de)} a ${esc(b.a)}</b><div class="sub">Tema ${b.t} · ${esc(p.profesor)}</div>
+      <div class="bar" style="margin:.4rem 0 .15rem"><i style="width:${l.n/l.total*100}%;background:var(--ok)"></i></div><div class="sub">${nArts(l.n,l.total)} · ${pags1(l.c)} de ${pags1(l.ct)} págs.</div>
+      <button class="${fin?'btn2':'btn'}" style="margin-top:.6rem" data-b="${i}">${fin?'Volver a leerlos':l.n?'Seguir leyendo':'Empezar a leer'}</button>
+      <details class="lidx" data-d="${i}" style="margin-top:.5rem" ${CL.ab.has(i)?'open':''}><summary>Ver los artículos</summary>${b.k.map(([k,x])=>`<button class="artrow" data-b="${i}" data-k="${esc(k)}"><i>${S.leido[lk(b.t,k)]?'✓':''}</i><span>${esc(x)}</span><span style="flex:none;color:var(--muted)">›</span></button>`).join('')}</details></div>`}).join('')}</div>
+    <div class="card"><div class="lbl">En qué minuto empieza cada parte</div><div class="min">${c.minutos.map(([h,q,x])=>`<b>${esc(h)}</b><span>${esc(x)}<div class="sub" style="margin:0">${esc(q)}</div></span>`).join('')}</div><p class="hint">Horas y minutos de la grabación. El vídeo se ve desde tu ordenador.</p>
+      <label class="check" style="margin:.9rem 0 0"><input type="checkbox" id="cVista" ${vista(c.id)?'checked':''}> <b>Clase vista</b></label></div>`;
+  $('cTop').querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>{const x=bl[+b.dataset.b].b;abrirExplicado(x.t,b.dataset.k,x.k.map(a=>a[0]))});
+  $('cTop').querySelectorAll('details').forEach(d=>d.ontoggle=()=>{d.open?CL.ab.add(+d.dataset.d):CL.ab.delete(+d.dataset.d)});
+  $('cVista').onchange=e=>{S.cv[c.id]={v:e.target.checked?1:0,t:Date.now()};save();renderClases()};
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CL&&!EX&&!document.querySelector('.modal.open'))cerrarClase()});
 
 // ── Dudas por artículo (Firestore dudas/{uid}, privado) ──
 let DUDAS=[],DUDA_AT=null;
@@ -831,7 +904,7 @@ function usarBanco(arr){
   Q=arr;QI={};peso={};artFreq={};
   const cnt={};Q.forEach(q=>{QI[q.id]=q;cnt[q.t]=(cnt[q.t]||0)+1;const k=q.ley+'|'+q.art;if(q.ley&&q.art)artFreq[k]=(artFreq[k]||0)+1});
   const tot=Q.length;for(const t in cnt)peso[t]=cnt[t]/tot*100;
-  let h=location.hash.slice(1);if(h==='ley')h='temario';show(['inicio','practicar','temario','explicado','progreso','ajustes'].includes(h)?h:'inicio');
+  let h=location.hash.slice(1);if(h==='ley')h='temario';show(['inicio','practicar','temario','explicado','clases','progreso','ajustes'].includes(h)?h:'inicio');
 }
 function validarBanco(d){if(!Array.isArray(d)||d.length<50||!d.every(q=>q.id&&q.q&&Array.isArray(q.o)&&q.o.length===4))throw new Error('formato');return d}
 // Un archivo puede ser el banco de preguntas (lista) o el contenido (objeto con tipo "contenido").
@@ -903,7 +976,7 @@ try{
       $('aCuenta').innerHTML=`Sesión: ${esc(u.email)}<br>Tu UID (para las reglas de Firestore): <code>${esc(u.uid)}</code>`;
       $('aSync').textContent='Tu progreso se guarda en este dispositivo y en tu cuenta, así lo ves igual en el móvil y en el ordenador.';
       escuchar()}
-    else{uid=null;unsubs.forEach(x=>x());unsubs=[];DUDAS=[];Q=[];QI={};usarMeta({});LEYCACHE={};tieneBanco=tieneMeta=null;$('importar').classList.remove('open');hideLoading();$('login').classList.add('open');render()}
+    else{uid=null;unsubs.forEach(x=>x());unsubs=[];if(CL)cerrarClase();DUDAS=[];Q=[];QI={};usarMeta({});LEYCACHE={};tieneBanco=tieneMeta=null;$('importar').classList.remove('open');hideLoading();$('login').classList.add('open');render()}
   });
 }catch(e){console.error(e);hideLoading();$('loading').classList.remove('hidden');$('loading').textContent='No se pudo conectar. Comprueba tu conexión a internet y recarga.'}
 
