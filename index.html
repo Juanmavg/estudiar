@@ -124,6 +124,18 @@ p.t{font-size:.9rem;color:var(--soft);margin-bottom:.6rem}
 .lector#explic{z-index:45}.lector#lector{z-index:70}.quiz.top{z-index:60}
 .leido{border:1px solid var(--border);background:var(--bg);color:var(--soft);border-radius:8px;font-size:.78rem;font-weight:600;padding:.2rem .55rem;cursor:pointer;margin:.1rem 0 .4rem;min-height:32px}
 .leido.on{background:color-mix(in srgb,var(--ok) 16%,transparent);border-color:var(--ok);color:var(--ok)}
+/* gráfica de páginas por día */
+.gsel{font-size:.88rem;color:var(--soft);margin:.9rem 0 .5rem;min-height:1.4em}.gsel b{color:var(--ink);font-size:1.05rem}
+.gplot{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.4rem;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.gy{position:relative;height:150px;width:1.5rem}.gy span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.gbars{position:relative;height:150px}.gline{position:absolute;left:0;right:0;border-top:1px solid var(--border)}
+.gmin{position:absolute;left:0;right:0;height:1.5px;background:repeating-linear-gradient(90deg,var(--soft) 0 6px,transparent 6px 10px);pointer-events:none}
+.gcols{position:absolute;inset:0;display:flex}
+.gcol{flex:1;height:100%;border:0;background:none;padding:0 1px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;border-radius:4px}
+.gcol.on{background:var(--accent-dim)}.gcol i{display:block;width:100%;max-width:24px;background:var(--accent);border-radius:4px 4px 0 0}
+.gx{grid-column:2;display:flex;margin-top:.3rem;line-height:1.25}.gx span{flex:1;display:flex;flex-direction:column;align-items:center;white-space:nowrap;overflow:visible}
+.gkey{display:inline-block;width:16px;height:1.5px;vertical-align:middle;margin-right:.35rem;background:repeating-linear-gradient(90deg,var(--soft) 0 6px,transparent 6px 10px)}
+.gtab{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}.gtab th{font-size:.74rem;color:var(--muted);font-weight:600}.gtab th,.gtab td{text-align:right;padding:.35rem 0;border-bottom:1px solid var(--border)}.gtab th:first-child,.gtab td:first-child{text-align:left}
 .hoyrow{margin-top:.8rem}.hoyrow .top{display:flex;justify-content:space-between;gap:.5rem;font-size:.88rem;margin-bottom:.3rem}.hoyrow .top b{white-space:nowrap}
 .racha{float:right;font-size:.85rem;font-weight:700;color:var(--warn);text-transform:none;letter-spacing:0}
 .inp{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:.6rem .8rem;font-size:16px;min-height:44px}
@@ -270,6 +282,7 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
 
 <!-- PROGRESO -->
 <section id="s-progreso">
+  <div class="card" id="gPags"></div>
   <div class="card"><div class="lbl">Por tema</div><p class="t">Toca un tema para practicarlo.</p><div class="rows" id="gTemas"></div></div>
   <div class="card"><div class="lbl">Simulacros y tests</div><div class="list" id="gHist"></div></div>
 </section>
@@ -441,7 +454,7 @@ function render(){
   document.querySelectorAll('.row[data-t]').forEach(r=>r.onclick=()=>{pTemas=new Set([+r.dataset.t]);show('practicar')});
   // historial
   $('gHist').innerHTML=S.hist.length?S.hist.slice().reverse().slice(0,30).map(h=>`<div class="item"><div><b>${esc(h.tipo)}</b><div class="sub">${new Date(h.f).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · ${h.n} preguntas · ${Math.round(h.seg/60)} min</div></div><div style="text-align:right"><b>${h.ac}/${h.n}</b>${h.tipo==='Simulacro'?`<div class="sub" style="color:${h.nota>=20?'var(--ok)':'var(--bad)'}">${h.nota.toFixed(2)} / 40</div>`:''}</div></div>`).join(''):'<div class="empty">Todavía no has hecho ningún test.</div>';
-  renderPracticar();renderLeyes();renderHoy();renderExpLista();renderClases();renderDudas();renderMiOrden();
+  renderPracticar();renderLeyes();renderHoy();renderPags();renderExpLista();renderClases();renderDudas();renderMiOrden();
   $('aBarajar').checked=!!S.aj.barajar;
   $('aFin').value=S.aj.fin||PLAN_FIN;
   document.querySelectorAll('#aPreg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.aj.pregDia||10)));
@@ -713,6 +726,55 @@ function renderHoy(){
   if(P.sig)$('hLeer').onclick=()=>abrirExplicado(P.sig.t,P.sig.k);
   $('hPreg').onclick=()=>preguntasDia(P);
   if(P.atras)$('hAtras').onclick=()=>startQuiz(elegir(P.atras.qs,P.atras.n,'prioridad'),{tipo:'Preguntas pendientes',modo:'estudio'});
+}
+// ── Progreso: páginas leídas por día (salen de la fecha de cada artículo leído; no se guarda nada aparte) ──
+const GP={n:14,sel:null,tab:false};       // días a la vista, día elegido, tabla abierta
+const masDias=(f,n)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function paginasPorDia(U,hoy){
+  const D={};U.forEach(u=>{const f=S.leido[lk(u.t,u.k)];if(!f)return;const d=D[f]??={c:0,n:0};d.c+=u.c;d.n++});
+  const ini=Object.keys(D).reduce((a,f)=>f<a?f:a,hoy),L=[];
+  for(let f=ini,ac=0;f<=hoy;f=masDias(f,1)){const d=D[f]||{c:0,n:0};ac+=d.c;L.push({f,c:d.c,n:d.n,ac})}
+  return L}                                // un elemento por día, desde el primero con lectura hasta hoy, también los días a cero
+function renderPags(){
+  const el=$('gPags');if(!el)return;
+  const P=plan();el.style.display=P?'':'none';if(!P)return;
+  const tit='<div class="lbl">Páginas leídas por día</div>';
+  if(!P.leido){el.innerHTML=tit+'<p class="t" style="margin:0">Cuando marques artículos como leídos, aquí verás las páginas de cada día.</p>';return}
+  const hoy=hoyStr(),L=paginasPorDia(P.U,hoy),largo=L.length>14,n=largo?GP.n:14;
+  const V=L.slice(-n);while(V.length<Math.min(n,7))V.unshift({f:masDias(V[0].f,-1),c:0,n:0});
+  const prev=L.slice(0,-1).slice(-7),media=prev.length?prev.reduce((a,d)=>a+d.c,0)/prev.length:null;
+  const mejor=L.reduce((a,d)=>d.c>a.c?d:a);
+  const min=P.leido<P.tot&&!P.vencido?P.obj:0;       // terminada la vuelta o pasada la fecha no hay mínimo que dibujar
+  const mx=Math.max(min,...V.map(d=>d.c))/CH_PAG,paso=[1,2,5,10,20,50,100,200].find(p=>mx/p<=4)||500,top=Math.max(1,Math.ceil(mx/paso))*paso;
+  const y=c=>c/CH_PAG/top*100,corta=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
+  const mes=f=>new Date(f+'T12:00').toLocaleDateString('es-ES',{month:'short'});
+  const txt=d=>`${pags1(d.c)} págs. · ${d.n} artículo${d.n===1?'':'s'}`;
+  const dec=c=>(c/CH_PAG).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const cada=V.length>14?5:1,conEt=i=>(V.length-1-i)%cada===0;
+  let sel=V.findIndex(d=>d.f===GP.sel);if(sel<0)sel=V.length-1;
+  let mAnt='';
+  const ejeX=V.map((d,i)=>{if(!conEt(i))return'<span></span>';const m=mes(d.f),x=m!==mAnt?`<small>${m}</small>`:'';mAnt=m;return`<span>${+d.f.slice(8)}${x}</span>`}).join('');
+  const ticks=[];for(let v=0;v<=top;v+=paso)ticks.push(v);
+  el.innerHTML=tit+`<div class="kpis"><div class="kpi"><b>${pags1(P.hoyC)}</b><span>hoy</span></div>
+      <div class="kpi"><b>${media===null?'–':pags1(media)}</b><span>${prev.length>1?`media ${prev.length} días antes`:prev.length?'ayer':'media'}</span></div>
+      <div class="kpi"><b>${pags1(mejor.c)}</b><span>mejor día (${+mejor.f.slice(8)} ${mes(mejor.f)})</span></div></div>
+    ${largo?`<div class="seg" id="gRango" style="grid-template-columns:1fr 1fr;margin-top:.8rem">${[14,30].map(v=>`<button data-v="${v}" class="${v===n?'on':''}">${v} días</button>`).join('')}</div>`:''}
+    <div class="gsel" id="gSel" aria-live="polite"></div>
+    <div class="gplot"><div class="gy" aria-hidden="true">${ticks.map(v=>`<span style="bottom:${v/top*100}%">${v}</span>`).join('')}</div>
+      <div class="gbars">${ticks.map(v=>`<div class="gline" style="bottom:${v/top*100}%"></div>`).join('')}
+        <div class="gcols">${V.map((d,i)=>`<button class="gcol" data-i="${i}" aria-label="${corta(d.f)}: ${txt(d)}"><i style="height:${y(d.c)}%"></i></button>`).join('')}</div>
+        ${min?`<div class="gmin" style="bottom:${y(min)}%"></div>`:''}</div>
+      <div class="gx" aria-hidden="true">${ejeX}</div></div>
+    ${min?`<div class="sub" style="margin-top:.6rem"><span class="gkey"></span>Mínimo de hoy: ${pags1(min)} págs.</div>`:''}
+    <details class="lidx" id="gTab" style="margin-top:.6rem" ${GP.tab?'open':''}><summary>Ver la tabla</summary>
+      <table class="gtab"><thead><tr><th>Día</th><th>Artículos</th><th>Páginas</th><th>Total</th></tr></thead><tbody>${L.slice().reverse().map(d=>`<tr><td>${corta(d.f)}</td><td>${d.n}</td><td>${dec(d.c)}</td><td>${dec(d.ac)}</td></tr>`).join('')}</tbody></table></details>`;
+  const cols=[...el.querySelectorAll('.gcol')];
+  const ver=i=>{cols.forEach((c,j)=>c.classList.toggle('on',i===j));$('gSel').innerHTML=`${V[i].f===hoy?'Hoy':corta(V[i].f)}: <b>${pags1(V[i].c)}</b> págs. · ${V[i].n} artículo${V[i].n===1?'':'s'}`};
+  cols.forEach((c,i)=>{c.onclick=c.onfocus=()=>{GP.sel=V[i].f;ver(i)};c.onpointerenter=()=>ver(i)});
+  el.querySelector('.gcols').onpointerleave=()=>{const i=V.findIndex(d=>d.f===GP.sel);ver(i<0?V.length-1:i)};
+  ver(sel);
+  if(largo)$('gRango').onclick=e=>{const b=e.target.closest('button');if(b){GP.n=+b.dataset.v;renderPags()}};
+  $('gTab').ontoggle=e=>{GP.tab=e.target.open};
 }
 function preguntasDia(P){
   // solo preguntas de los artículos leídos hoy que aún no has contestado hoy; si son menos que el objetivo, salen menos
