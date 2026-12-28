@@ -355,11 +355,13 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let Q=[],QI={},peso={},artFreq={};
 let S=JSON.parse(localStorage.getItem('estudiar')||'null')||{r:{},hist:[],aj:{}};
-const norm=x=>{x.r??={};x.hist??=[];x.aj??={};x.leido??={};x.lt??={};x.dq??={};x.dok??={};x.cv??={};return x};norm(S);
+const norm=x=>{x.r??={};x.hist??=[];x.aj??={};x.leido??={};x.lt??={};x.dq??={};x.dok??={};x.cv??={};x.ajt??={};return x};norm(S);
 // Une dos copias del progreso (este dispositivo y la nube) sin perder nada de ninguna:
-// preguntas = la respuesta más reciente; artículos leídos = el último cambio (lt) de cada artículo; tests, días y racha = suma de ambos.
+// preguntas = la respuesta más reciente; artículos leídos = el último cambio (lt) de cada artículo; tests, días y racha = suma de ambos;
+// ajustes = el último cambio (ajt) de cada uno, y lo que una copia no tiene se toma de la otra.
 function unir(a,b){
-  const o=norm(JSON.parse(JSON.stringify(b.ts>=a.ts?b:a))),x=b.ts>=a.ts?a:b;
+  const bn=(b.ts||0)>=(a.ts||0),o=norm(JSON.parse(JSON.stringify(bn?b:a))),x=bn?a:b;   // un dispositivo nuevo no tiene ts: nunca es la base
+  for(const k in x.aj)if(!(k in o.aj)||(x.ajt[k]||0)>(o.ajt[k]||0)){o.aj[k]=x.aj[k];if(x.ajt[k])o.ajt[k]=x.ajt[k]}
   if((o.reset||0)>(x.ts||0))return o;   // tras borrar o importar progreso no se recupera lo anterior
   for(const id in x.r){const s=x.r[id],t=o.r[id];if(!t||(s[2]||0)>(t[2]||0))o.r[id]=s}
   const hk=new Set(o.hist.map(h=>h.f+'|'+h.tipo));x.hist.forEach(h=>{if(!hk.has(h.f+'|'+h.tipo))o.hist.push(h)});o.hist.sort((p,q)=>p.f-q.f);
@@ -369,13 +371,14 @@ function unir(a,b){
   for(const d in x.dq)o.dq[d]=Math.max(o.dq[d]||0,x.dq[d]);
   for(const d in x.dok)o.dok[d]=1;
   o.ts=Math.max(a.ts||0,b.ts||0);return o}
+const ajuste=(k,v)=>{S.aj[k]=v;S.ajt[k]=Date.now()};
 const marcarLeido=(k,si)=>{if(si)S.leido[k]=hoyStr();else delete S.leido[k];S.lt[k]=Date.now()};
-let db=null,fs=null,auth=null,AU=null,uid=null,saveTimer=null,unsubs=[];
+let db=null,fs=null,auth=null,AU=null,uid=null,saveTimer=null,unsubs=[],nubeLeida=false;   // nubeLeida: ya se ha recibido el progreso de la nube; hasta entonces no se escribe en ella
 
 function save(){
   S.ts=Date.now();
   localStorage.setItem('estudiar',JSON.stringify(S));
-  if(db&&uid){clearTimeout(saveTimer);saveTimer=setTimeout(()=>fs.setDoc(fs.doc(db,'progreso',uid),{json:JSON.stringify(S),ts:S.ts}).catch(e=>banner('No se pudo guardar en la nube: '+e.code)),800)}
+  if(db&&uid&&nubeLeida){clearTimeout(saveTimer);saveTimer=setTimeout(()=>fs.setDoc(fs.doc(db,'progreso',uid),{json:JSON.stringify(S),ts:S.ts}).catch(e=>banner('No se pudo guardar en la nube: '+e.code)),800)}
 }
 function banner(t){$('banner').textContent=t;$('banner').style.display=t?'block':'none'}
 
@@ -464,8 +467,8 @@ $('pNinguno').onclick=()=>{pTemas.clear();renderPracticar()};
 $('pNoVig').onchange=$('pNoOf').onchange=renderPracticar;
 function seg(id,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)})}
 seg('pNum',v=>pNum=+v);seg('pModo',v=>pModo=v);seg('pOrden',v=>pOrden=v);
-seg('aTema',v=>{S.aj.tema=v;save();applyTheme()});
-$('aBarajar').onchange=e=>{S.aj.barajar=e.target.checked;save()};
+seg('aTema',v=>{ajuste('tema',v);save();applyTheme()});
+$('aBarajar').onchange=e=>{ajuste('barajar',e.target.checked);save()};
 $('pStart').onclick=()=>{const pool=filtro({temas:[...pTemas],noVig:$('pNoVig').checked,noOf:$('pNoOf').checked});startQuiz(elegir(pool,pNum,pOrden),{tipo:'Test por tema',modo:pModo})};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   const g=b.dataset.go;
@@ -605,7 +608,7 @@ async function abrirLey(t,art){
   $('lector').classList.add('open');document.body.style.overflow='hidden';$('lector').scrollTo(0,0);
   pintarLey();
   $('lX').onclick=()=>{$('lector').classList.remove('open');bodyLock();render()};
-  const fzs=v=>{S.aj.lfz=Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10));$('lCuerpo').style.setProperty('--lfz',S.aj.lfz);save()};
+  const fzs=v=>{ajuste('lfz',Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10)));$('lCuerpo').style.setProperty('--lfz',S.aj.lfz);save()};
   $('lMenos').onclick=()=>fzs(-.1);$('lMas').onclick=()=>fzs(.1);
   let tb;$('lBuscar').oninput=e=>{clearTimeout(tb);tb=setTimeout(()=>{LT.q=e.target.value;pintarLey()},250)};
   if(art!==undefined){const a=String(art).toLowerCase();const ni=doc.normas.findIndex(no=>no.items.some(i=>i.a===a));
@@ -665,10 +668,11 @@ function plan(){
   let falta=obj-hoyC,hasta=null;
   if(falta>0)for(const u of U){if(S.leido[lk(u.t,u.k)])continue;falta-=u.c;hasta=u;if(falta<=0)break}
   const sig=U.find(u=>!S.leido[lk(u.t,u.k)]);
-  // ritmo: lo leído frente a un reparto lineal desde el primer día de plan
-  if(!S.aj.ini){S.aj.ini=hoy;save()}
-  const totDias=Math.max(1,Math.round((new Date(fin+'T12:00')-new Date(S.aj.ini+'T12:00'))/864e5)+1);
-  const pasados=Math.min(totDias,Math.round((new Date(hoy+'T12:00')-new Date(S.aj.ini+'T12:00'))/864e5));
+  // ritmo: lo leído frente a un reparto lineal desde el primer día con algo leído.
+  // El inicio se calcula siempre de las fechas de lectura; no se guarda, así que ningún dispositivo ni ajuste puede cambiarlo
+  const ini=Object.values(S.leido).reduce((a,f)=>f<a?f:a,hoy);
+  const totDias=Math.max(1,Math.round((new Date(fin+'T12:00')-new Date(ini+'T12:00'))/864e5)+1);
+  const pasados=Math.min(totDias,Math.round((new Date(hoy+'T12:00')-new Date(ini+'T12:00'))/864e5));
   const esperado=tot*pasados/totDias;
   // preguntas del día: solo de los artículos leídos hoy (si hay menos que el objetivo, se queda en menos)
   const{leidos:leidosHoy,pool:poolHoy}=preguntasDe(U,hoy);
@@ -721,12 +725,12 @@ function btnLeido(key){return `<button class="leido ${S.leido[key]?'on':''}" dat
 function clickLeido(e){const d=e.target.closest('.dudabtn');if(d)return abrirDuda(+d.dataset.t,d.dataset.k);const b=e.target.closest('.leido');if(!b)return;const k=b.dataset.k;
   marcarLeido(k,!S.leido[k]);
   b.classList.toggle('on',!!S.leido[k]);b.textContent=S.leido[k]?'Leído ✓':'Marcar leído';save()}
-$('aFin').onchange=e=>{if(e.target.value){S.aj.fin=e.target.value;S.aj.ini=hoyStr();save();render()}};
-seg('aPreg',v=>{S.aj.pregDia=+v;save();render()});
-seg('aOrden',v=>{if(v==='mio'&&!Array.isArray(S.aj.miOrden))S.aj.miOrden=ordenTemas(Object.keys(TEMAS).map(Number),S.aj.orden||'reco');S.aj.orden=v;save();render()});
+$('aFin').onchange=e=>{if(e.target.value){ajuste('fin',e.target.value);save();render()}};
+seg('aPreg',v=>{ajuste('pregDia',+v);save();render()});
+seg('aOrden',v=>{if(v==='mio'&&!Array.isArray(S.aj.miOrden))ajuste('miOrden',ordenTemas(Object.keys(TEMAS).map(Number),S.aj.orden||'reco'));ajuste('orden',v);save();render()});
 $('aOrdenLista').onclick=e=>{const b=e.target.closest('button[data-mv]');if(!b)return;
   const ts=ordenTemas(Object.keys(TEMAS).map(Number),'mio'),i=ts.indexOf(+b.dataset.mv),j=i+(+b.dataset.d);if(j<0||j>=ts.length)return;
-  [ts[i],ts[j]]=[ts[j],ts[i]];S.aj.miOrden=ts;save();render()};
+  [ts[i],ts[j]]=[ts[j],ts[i]];ajuste('miOrden',ts);save();render()};
 
 // ── Temario explicado: artículo a artículo ──
 let EX=null;
@@ -780,7 +784,7 @@ function drawEx(){
   $('explic').scrollTo(0,0);
   $('eX').onclick=cerrarEx;$('ewrap').querySelector('.dudabtn').onclick=e=>abrirDuda(t,e.currentTarget.dataset.k);
   $('ewrap').querySelector('.leido').onclick=e=>{clickLeido(e);drawEx()};
-  const fzs=v=>{S.aj.lfz=Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10));save();drawEx()};
+  const fzs=v=>{ajuste('lfz',Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10)));save();drawEx()};
   $('eMenos').onclick=()=>fzs(-.1);$('eMas').onclick=()=>fzs(.1);
   $('ePrev').onclick=()=>exMover(-1);$('eNext').onclick=()=>exMover(1);
   if($('ePreg'))$('ePreg').onclick=()=>startQuiz(qs.sort(()=>Math.random()-.5),{tipo:'Preguntas del artículo',modo:'estudio',encima:true});
@@ -825,7 +829,7 @@ function abrirClase(id){
   $('clase').classList.add('open');bodyLock();$('clase').scrollTo(0,0);
   drawClase();
   $('cX').onclick=cerrarClase;
-  const fzs=v=>{S.aj.lfz=Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10));$('cRes').style.setProperty('--lfz',S.aj.lfz);save()};
+  const fzs=v=>{ajuste('lfz',Math.min(1.6,Math.max(.8,Math.round(((S.aj.lfz||1)+v)*10)/10)));$('cRes').style.setProperty('--lfz',S.aj.lfz);save()};
   $('cMenos').onclick=()=>fzs(-.1);$('cMas').onclick=()=>fzs(.1);
 }
 function cerrarClase(){$('clase').classList.remove('open');CL=null;bodyLock();render()}
@@ -895,8 +899,8 @@ async function pintarArtPregunta(q){
 }
 // ── Exportar / importar ──
 $('aExport').onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='progreso-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
-$('aImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.r)throw 0;if(confirm('Esto sustituye tu progreso actual por el del archivo. ¿Seguir?')){S=norm(d);S.reset=Date.now();save();applyTheme();render()}}catch{alert('Ese archivo no es un progreso válido.')}e.target.value=''};
-$('aReset').onclick=()=>{if(confirm('¿Borrar todo tu progreso (preguntas, tests y artículos leídos)? No se puede deshacer.')){S=norm({aj:S.aj,reset:Date.now()});save();render()}};
+$('aImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.r)throw 0;if(confirm('Esto sustituye tu progreso actual por el del archivo. ¿Seguir?')){S=norm(d);S.reset=Date.now();for(const k in S.aj)S.ajt[k]=S.reset;save();applyTheme();render()}}catch{alert('Ese archivo no es un progreso válido.')}e.target.value=''};
+$('aReset').onclick=()=>{if(confirm('¿Borrar todo tu progreso (preguntas, tests y artículos leídos)? No se puede deshacer.')){S=norm({aj:S.aj,ajt:S.ajt,reset:Date.now()});save();render()}};
 
 // ── Arranque ──
 const hideLoading=()=>$('loading').classList.add('hidden');
@@ -928,7 +932,7 @@ function usarMeta(m){META=m||{};TEMAS=META.temas||{};EXAMENES=META.examenes||{};
   $('hKick').textContent=META.kick||'';$('hTitulo').textContent=META.titulo||'Estudiar';if(META.titulo)document.title=META.titulo;
   if(Q.length)render()}
 function escuchar(){
-  unsubs.forEach(u=>u());unsubs=[];
+  unsubs.forEach(u=>u());unsubs=[];nubeLeida=false;
   const timer=setTimeout(()=>{hideLoading();banner('La base de datos tarda en responder…')},12000);
   unsubs.push(fs.onSnapshot(fs.doc(db,...DOC_BANCO),snap=>{
     clearTimeout(timer);hideLoading();banner('');
@@ -942,8 +946,9 @@ function escuchar(){
   unsubs.push(fs.onSnapshot(fs.doc(db,'dudas',uid),snap=>{
     DUDAS=snap.exists()?JSON.parse(snap.data().json||'[]'):[];renderDudas();if(EX&&$('explic').classList.contains('open'))drawEx();
   },err=>console.error(err)));
-  unsubs.push(fs.onSnapshot(fs.doc(db,'progreso',uid),snap=>{
-    if(!snap.exists()){save();return}
+  unsubs.push(fs.onSnapshot(fs.doc(db,'progreso',uid),{includeMetadataChanges:true},snap=>{
+    if(!snap.exists()){if(!snap.metadata.fromCache&&!nubeLeida){nubeLeida=true;save()}return}   // sin conexión no se sabe si hay progreso guardado: no se escribe
+    nubeLeida=true;
     const d=snap.data();if((d.ts||0)>(S.ts||0)){
       const remoto=norm(JSON.parse(d.json)),u=unir(S,remoto),cambia=JSON.stringify(u)!==JSON.stringify(remoto);
       S=u;localStorage.setItem('estudiar',JSON.stringify(S));applyTheme();if(!T)render();
