@@ -144,6 +144,7 @@ p.t{font-size:.9rem;color:var(--soft);margin-bottom:.6rem}
 .expl p{margin-bottom:.55rem;font-size:.95rem}.expl .ej{border-left:3px solid var(--accent);padding-left:.7rem;color:var(--soft)}
 .ok-badge{font-size:.75rem;font-weight:700;color:var(--ok)}
 .dudabtn{border:1px solid var(--border);background:var(--bg);color:var(--soft);border-radius:8px;font-size:.78rem;font-weight:600;padding:.2rem .55rem;cursor:pointer;margin:.1rem 0 .4rem .4rem;min-height:32px}
+.askbtn{display:inline-flex;align-items:center;border:1px solid var(--accent);color:var(--accent);background:var(--bg);border-radius:8px;font-size:.78rem;font-weight:600;padding:.2rem .55rem;margin:.1rem 0 .4rem .4rem;min-height:32px;text-decoration:none;white-space:nowrap}
 .dudabtn.hay{border-color:var(--warn);color:var(--warn)}
 .dudas-art{margin-top:.6rem;font-size:.85rem}.dudas-art p{border-left:3px solid var(--warn);padding-left:.6rem;margin:.4rem 0;color:var(--soft)}
 .modal textarea{width:100%;min-height:140px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.8rem;font:inherit;font-size:16px;margin-bottom:.7rem;resize:vertical}
@@ -303,6 +304,8 @@ code{font-size:.8rem;background:var(--bg);border-radius:6px;padding:.1rem .35rem
   </div>
   <div class="card">
     <div class="lbl">Dudas</div>
+    <div class="f"><label for="aChat">Enlace de «Preguntar a Claude»</label><input type="url" id="aChat" class="inp" placeholder="Pega aquí el enlace de la conversación" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="hint" id="aChatTxt"></p>
     <p class="t">Las dudas que apuntas en los artículos. «Exportar dudas» copia las pendientes para pegarlas en el chat.</p>
     <div class="list" id="aDudas" style="margin-bottom:.8rem"></div>
     <div class="tools"><button id="aDudasExp">Exportar dudas</button></div>
@@ -454,7 +457,7 @@ function render(){
   document.querySelectorAll('.row[data-t]').forEach(r=>r.onclick=()=>{pTemas=new Set([+r.dataset.t]);show('practicar')});
   // historial
   $('gHist').innerHTML=S.hist.length?S.hist.slice().reverse().slice(0,30).map(h=>`<div class="item"><div><b>${esc(h.tipo)}</b><div class="sub">${new Date(h.f).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})} · ${h.n} preguntas · ${Math.round(h.seg/60)} min</div></div><div style="text-align:right"><b>${h.ac}/${h.n}</b>${h.tipo==='Simulacro'?`<div class="sub" style="color:${h.nota>=20?'var(--ok)':'var(--bad)'}">${h.nota.toFixed(2)} / 40</div>`:''}</div></div>`).join(''):'<div class="empty">Todavía no has hecho ningún test.</div>';
-  renderPracticar();renderLeyes();renderHoy();renderPags();renderExpLista();renderClases();renderDudas();renderMiOrden();
+  renderPracticar();renderLeyes();renderHoy();renderPags();renderExpLista();renderClases();renderDudas();renderChat();renderMiOrden();
   $('aBarajar').checked=!!S.aj.barajar;
   $('aFin').value=S.aj.fin||PLAN_FIN;
   document.querySelectorAll('#aPreg button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(S.aj.pregDia||10)));
@@ -834,7 +837,7 @@ function drawEx(){
   $('ewrap').innerHTML=`<div class="lbar"><button class="x" id="eX" aria-label="Cerrar">✕</button><div class="tt">Tema ${t}. ${esc(doc.titulo)}<div class="sub" style="font-weight:500">${i+1} de ${n} · ${leidos} leídos</div></div><button class="fz" id="eMenos" aria-label="Letra más pequeña">A−</button><button class="fz" id="eMas" aria-label="Letra más grande">A+</button></div>
     <div class="bar" style="margin-top:.5rem"><i style="width:${leidos/n*100}%;background:var(--ok)"></i></div>
     <div class="ctx">${s.ctx.map(esc).join(' › ')}</div>
-    <div class="card">${texto}<div style="margin-top:.6rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem"><span>${btnLeido(key)}</span>${btnDuda(t,s.k)}</div>${dudasDe(t,s.k)}</div>
+    <div class="card">${texto}<div style="margin-top:.6rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.3rem"><span style="margin-right:auto">${btnLeido(key)}</span>${btnDuda(t,s.k)}</div>${dudasDe(t,s.k)}</div>
     <div class="card expl"><div class="lbl">Explicación y ejemplos</div>
       ${ex?parrafos(s.it.e)+(s.it.ej?'<div class="lbl" style="margin-top:.8rem">Ejemplos</div>'+parrafos(s.it.ej,'ej'):'')
         :'<div class="pend">Pendiente: la explicación de este artículo se añadirá más adelante.</div>'}</div>
@@ -914,15 +917,36 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CL&&!EX&&!document.
 
 // ── Dudas por artículo (Firestore dudas/{uid}, privado) ──
 let DUDAS=[],DUDA_AT=null;
+// «Preguntar a Claude»: enlace normal (para que el móvil pueda abrir la app) que antes copia de qué artículo se trata.
+// La dirección es privada: se guarda en los ajustes (S.aj.chat), nunca en este archivo.
+const chatOk=u=>/^(https:\/\/claude\.ai\/|claude:\/\/)\S+$/.test(u||'');
+function btnChat(t,k){const u=S.aj.chat;return `<a class="askbtn" href="${chatOk(u)?esc(u):'#'}" target="_blank" rel="noopener" data-t="${t}" data-k="${esc(k)}">Preguntar a Claude</a>`}
+function datosArt(t,k){
+  const doc=LEYCACHE[t],ni=+k.split('|')[0],r=k.slice(k.indexOf('|')+1),no=doc&&doc.normas[ni];
+  const it=no&&!no.doc?no.items.find(i=>!i.h&&(i.a||i.x)===r):null;
+  return{t,k,norma:no?no.nombre:'',art:r==='pdf'?'Documento PDF':it?it.x:r}}
+function copiarYa(txt){   // dentro del toque y sin esperar: al abrirse la otra app ya está copiado
+  let ok=false;const ta=document.createElement('textarea');ta.value=txt;ta.readOnly=true;ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);try{ok=document.execCommand('copy')}catch{}ta.remove();
+  try{navigator.clipboard.writeText(txt).catch(()=>{})}catch{}
+  return ok}
+document.addEventListener('click',e=>{const b=e.target.closest('.askbtn');if(!b)return;
+  if(!chatOk(S.aj.chat)){e.preventDefault();return alert('Falta el enlace de la conversación. Pégalo una vez en Ajustes → Dudas.')}
+  const d=datosArt(+b.dataset.t,b.dataset.k);
+  const ok=copiarYa([`Tema ${d.t}`,d.norma,d.art].filter(Boolean).join(' · ')+'\n\nMi duda: ');
+  b.textContent=ok?'Copiado: pégalo':'Preguntar a Claude';setTimeout(()=>{b.textContent='Preguntar a Claude'},4000)});
+function renderChat(){const i=$('aChat');if(!i)return;if(document.activeElement!==i)i.value=S.aj.chat||'';
+  $('aChatTxt').textContent=chatOk(S.aj.chat)?'Enlace guardado ✓ El botón copia el artículo y abre la conversación: pega y escribe tu duda.':'Sin enlace todavía. Solo se guarda en tu cuenta.'}
+$('aChat').onchange=e=>{const v=e.target.value.trim();
+  if(v&&!chatOk(v)){$('aChatTxt').textContent='Ese enlace no vale: tiene que empezar por https://claude.ai/';return}
+  ajuste('chat',v);save();e.target.blur();render()};
 const dudasPend=(t,k)=>DUDAS.filter(d=>!d.ok&&d.t==t&&d.k===k);
-function btnDuda(t,k){const n=dudasPend(t,k).length;return `<button class="dudabtn ${n?'hay':''}" data-t="${t}" data-k="${esc(k)}">${n?`❓ ${n} duda${n===1?'':'s'}`:'Tengo una duda'}</button>`}
+function btnDuda(t,k){const n=dudasPend(t,k).length;return `<button class="dudabtn ${n?'hay':''}" data-t="${t}" data-k="${esc(k)}">${n?`❓ ${n} duda${n===1?'':'s'}`:'Tengo una duda'}</button>${btnChat(t,k)}`}
 function dudasDe(t,k){const l=DUDAS.filter(d=>d.t==t&&d.k===k);if(!l.length)return '';
   return `<div class="dudas-art"><div class="lbl" style="margin-bottom:.2rem">Tus dudas</div>${l.map(d=>`<p>${d.ok?'✓ ':''}${esc(d.q)}</p>`).join('')}</div>`}
 async function abrirDuda(t,k){
-  let doc=LEYCACHE[t];if(!doc){try{doc=await leerTema(t)}catch{}}
-  const ni=+k.split('|')[0],r=k.slice(k.indexOf('|')+1),no=doc&&doc.normas[ni];
-  const it=no&&!no.doc?no.items.find(i=>!i.h&&(i.a||i.x)===r):null;
-  DUDA_AT={t,k,norma:no?no.nombre:'',art:r==='pdf'?'Documento PDF':it?it.x:r};
+  if(!LEYCACHE[t]){try{await leerTema(t)}catch{}}
+  DUDA_AT=datosArt(t,k);
   $('dudaDe').textContent=`Tema ${t} · ${DUDA_AT.norma} · ${DUDA_AT.art}`;
   $('dudaTxt').value='';$('dudaBox').classList.add('open');setTimeout(()=>$('dudaTxt').focus(),50);
 }
